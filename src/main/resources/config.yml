@@ -1,0 +1,26 @@
+# YamlDeck Configuration
+# Use /yamldeck reload after editing this file.
+
+webhook:
+  # Enable the built-in HTTP server for remote / Discord config editing.
+  # Keep disabled until you set a strong secret!
+  enabled: false
+  bind-address: "0.0.0.0"
+  port: 8765
+
+  # Secret token for JSON webhook endpoints (/webhook/get, /webhook/edit, /webhook/reload).
+  # Send as header: Authorization: Bearer <secret>
+  secret: "CHANGE_ME_TO_A_LONG_RANDOM_SECRET"
+
+  # Optional: Restrict which plugins can be edited via webhook.
+  # Leave empty [] to allow all plugins with a config.yml inside plugins/.
+  allowed-plugins: []
+
+discord:
+  # Optional: Discord Channel Webhook URL to log config edits & reloads.
+  # Example: "https://discord.com/api/webhooks/123456789/abcdef..."
+  notify-webhook-url: ""
+
+  # Optional: Discord Application Public Key (hex) to enable the native
+  # Discord Interactions endpoint at POST /discord (Ed25519 verified).
+  public-key: ""

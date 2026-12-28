@@ -1,0 +1,17 @@
+name: YamlDeck
+version: '${version}'
+main: com.yamldeck.YamlDeckPlugin
+api-version: '1.21'
+description: YamlDeck — Lightweight, zero-dependency in-game GUI config editor for Paper/Spigot.
+
+commands:
+  yamldeck:
+    description: Open the YamlDeck in-game config.yml editor or reload configs
+    usage: /<command> [reload [plugin]]
+    aliases: [yd, cfgedit, configgui, cgui]
+    permission: yamldeck.admin
+
+permissions:
+  yamldeck.admin:
+    description: Allows opening and editing plugin config.yml files via YamlDeck
+    default: op
