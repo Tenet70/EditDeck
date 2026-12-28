@@ -70,6 +70,15 @@ public class SelectionControlsMenu implements MenuView {
         inventory.setItem(22, MessageUtil.createItem(Material.FILLED_MAP, "&6&lSaved Regions / Bookmarks",
                 List.of("&7Save & reload named selections", "&7in &fregions.yml&7.")));
 
+        if (plugin.getHookManager().getWorldGuardHook() != null) {
+            inventory.setItem(29, MessageUtil.createItem(Material.SHIELD, "&c&lCreate / Redefine WG Region",
+                    List.of("&7Creates or redefines a WorldGuard", "&7region from your selection.", "&eClick to enter region ID")));
+        }
+        if (plugin.getHookManager().getPlotSquaredHook() != null) {
+            inventory.setItem(30, MessageUtil.createItem(Material.GRASS_BLOCK, "&a&lSelect Current Plot",
+                    List.of("&7Sets your WorldEdit selection", "&7to the PlotSquared plot you're in.", "&eClick to select")));
+        }
+
         inventory.setItem(27, MessageUtil.createItem(Material.ARROW, "&e&lBack to Hub"));
     }
 
@@ -134,6 +143,51 @@ public class SelectionControlsMenu implements MenuView {
                 }
                 case 22 -> clicker.openInventory(new SavedRegionsMenu(plugin, clicker).getInventory());
                 case 27 -> clicker.openInventory(new HubMenu(plugin, clicker).getInventory());
+                case 29 -> {
+                    var wg = plugin.getHookManager().getWorldGuardHook();
+                    if (wg == null) return;
+                    if (!clicker.hasPermission("worldguard.region.define") && !clicker.hasPermission("editdeck.admin")) {
+                        MessageUtil.send(clicker, prefix, "&cYou lack permission &fworldguard.region.define &cor &feditdeck.admin&c.");
+                        return;
+                    }
+                    Optional<Region> selOpt = plugin.getWorldEditHook().getSelection(clicker);
+                    if (selOpt.isEmpty()) {
+                        MessageUtil.send(clicker, prefix, "&cMake a WorldEdit selection first.");
+                        return;
+                    }
+                    plugin.getChatInputListener().awaitInput(clicker,
+                            "&bEnter the WorldGuard region ID to create/redefine:",
+                            id -> {
+                                String cleanId = id.trim().replaceAll("[^a-zA-Z0-9_-]", "");
+                                if (cleanId.isEmpty()) {
+                                    MessageUtil.send(clicker, prefix, "&cInvalid region ID.");
+                                    return;
+                                }
+                                Optional<Region> latest = plugin.getWorldEditHook().getSelection(clicker);
+                                if (latest.isEmpty()) {
+                                    MessageUtil.send(clicker, prefix, "&cSelection lost.");
+                                    return;
+                                }
+                                boolean ok = wg.defineOrRedefineRegion(clicker, cleanId, latest.get());
+                                MessageUtil.send(clicker, prefix, ok
+                                        ? "&aDefined/redefined WorldGuard region &f" + cleanId + "&a!"
+                                        : "&cCould not access WorldGuard region manager for this world.");
+                                clicker.openInventory(new SelectionControlsMenu(plugin, clicker).getInventory());
+                            });
+                }
+                case 30 -> {
+                    var ps = plugin.getHookManager().getPlotSquaredHook();
+                    if (ps == null) return;
+                    var boundsOpt = ps.getCurrentPlotBounds(clicker);
+                    if (boundsOpt.isEmpty()) {
+                        MessageUtil.send(clicker, prefix, "&cYou are not standing in a plot you own or are trusted on.");
+                        return;
+                    }
+                    var b = boundsOpt.get();
+                    plugin.getWorldEditHook().selectCuboid(clicker, clicker.getWorld(), b.min(), b.max());
+                    MessageUtil.send(clicker, prefix, "&aSelected plot &f" + b.plotId() + "&a!");
+                    render();
+                }
                 default -> {
                 }
             }

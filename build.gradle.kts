@@ -1,14 +1,17 @@
 plugins {
     java
+    id("com.gradleup.shadow") version "8.3.5"
 }
 
 group = "com.editdeck"
-version = "1.0.0"
+version = "1.1.0"
 
 repositories {
     mavenCentral()
     maven("https://repo.papermc.io/repository/maven-public/")
     maven("https://maven.enginehub.org/repo/")
+    maven("https://maven.playpro.com/")
+    maven("https://repo.extendedclip.com/content/repositories/placeholderapi/")
     maven("https://jitpack.io")
 }
 
@@ -19,9 +22,20 @@ dependencies {
         exclude(group = "com.google.code.gson", module = "gson")
         exclude(group = "it.unimi.dsi", module = "fastutil")
     }
+    compileOnly("com.sk89q.worldguard:worldguard-bukkit:7.0.12") {
+        exclude(group = "com.google.guava", module = "guava")
+        exclude(group = "com.google.code.gson", module = "gson")
+        exclude(group = "it.unimi.dsi", module = "fastutil")
+    }
+    compileOnly("com.intellectualsites.plotsquared:plotsquared-core:7.3.10")
+    compileOnly("com.intellectualsites.plotsquared:plotsquared-bukkit:7.3.10")
+    compileOnly("net.coreprotect:coreprotect:22.4")
+    compileOnly("com.github.TechFortress:GriefPrevention:16.18.4")
+    compileOnly("me.clip:placeholderapi:2.11.6")
     compileOnly("com.github.MilkBowl:VaultAPI:1.7.1") {
         exclude(group = "org.bukkit", module = "bukkit")
     }
+    implementation("org.bstats:bstats-bukkit:3.1.0")
 }
 
 java {
@@ -49,8 +63,14 @@ tasks {
         }
     }
 
-    jar {
+    shadowJar {
         archiveBaseName.set("EditDeck")
         archiveVersion.set(project.version.toString())
+        archiveClassifier.set("")
+        relocate("org.bstats", "com.editdeck.bstats")
+    }
+
+    build {
+        dependsOn(shadowJar)
     }
 }

@@ -3,6 +3,7 @@ package com.editdeck.modules.brush;
 import com.editdeck.gui.HubMenu;
 import com.editdeck.gui.MenuHolder;
 import com.editdeck.gui.MenuView;
+import com.editdeck.modules.mask.MaskBuilderMenu;
 import com.editdeck.plugin.EditDeckPlugin;
 import com.editdeck.util.MessageUtil;
 import org.bukkit.Bukkit;
@@ -96,6 +97,8 @@ public class BrushDesignerMenu implements MenuView {
                 )));
 
         inventory.setItem(27, MessageUtil.createItem(Material.ARROW, "&e&lBack to Hub"));
+        inventory.setItem(31, MessageUtil.createItem(Material.IRON_BARS, "&d&lOpen Mask Builder",
+                List.of("&7Visually build global & brush", "&7masks without typing syntax.", "&eClick to open")));
     }
 
     private ItemStack brushIcon(Material mat, String key, String label, String selected) {
@@ -182,6 +185,7 @@ public class BrushDesignerMenu implements MenuView {
                 }
             }
             case 27 -> clicker.openInventory(new HubMenu(plugin, clicker).getInventory());
+            case 31 -> clicker.openInventory(new MaskBuilderMenu(plugin, clicker).getInventory());
             default -> {
             }
         }

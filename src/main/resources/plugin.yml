@@ -5,13 +5,13 @@ api-version: '1.21'
 description: All-in-one in-game GUI companion addon for WorldEdit and FastAsyncWorldEdit.
 author: EditDeck
 depend: [WorldEdit]
-softdepend: [FastAsyncWorldEdit, Vault]
+softdepend: [FastAsyncWorldEdit, Vault, WorldGuard, PlotSquared, CoreProtect, GriefPrevention, PlaceholderAPI]
 
 commands:
   editdeck:
     description: Opens the EditDeck Hub GUI or runs a module subcommand.
     aliases: [ed, wegui]
-    usage: /<command> [palette|schem|history|count|reload]
+    usage: /<command> [palette|gradient|mask|schem|history|count|viewer|brush|clip|biome|sel|regions|gen|reload]
     permission: editdeck.use
 
 permissions:
@@ -48,3 +48,15 @@ permissions:
   editdeck.gen:
     description: Allows using Quick Generators.
     default: true
+  editdeck.gradient:
+    description: Allows using the Gradient & Noise Pattern Generator.
+    default: true
+  editdeck.mask:
+    description: Allows using the Mask Builder GUI.
+    default: true
+  editdeck.bypass.survival:
+    description: Bypasses Survival-Safe / Economy Build Mode costs.
+    default: op
+  editdeck.bypass.protection:
+    description: Bypasses WorldGuard, PlotSquared, and GriefPrevention build checks.
+    default: op

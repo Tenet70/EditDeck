@@ -6,7 +6,9 @@ import com.editdeck.modules.brush.BrushDesignerMenu;
 import com.editdeck.modules.clipboard.ClipboardMenu;
 import com.editdeck.modules.counter.BlockCounterMenu;
 import com.editdeck.modules.generator.GeneratorMenu;
+import com.editdeck.modules.gradient.GradientMenu;
 import com.editdeck.modules.history.HistoryMenu;
+import com.editdeck.modules.mask.MaskBuilderMenu;
 import com.editdeck.modules.palette.PaletteBuilderMenu;
 import com.editdeck.modules.schematic.SchematicBrowserMenu;
 import com.editdeck.modules.selection.SavedRegionsMenu;
@@ -29,7 +31,7 @@ import java.util.Locale;
 public class EditDeckCommand implements CommandExecutor, TabCompleter {
 
     private static final List<String> SUBCOMMANDS = List.of(
-            "palette", "schem", "history", "count", "viewer",
+            "palette", "gradient", "mask", "schem", "history", "count", "viewer",
             "brush", "clip", "biome", "sel", "regions", "gen", "reload"
     );
 
@@ -134,8 +136,16 @@ public class EditDeckCommand implements CommandExecutor, TabCompleter {
                 if (!checkPerm(player, "editdeck.gen")) return true;
                 player.openInventory(new GeneratorMenu(plugin, player).getInventory());
             }
+            case "gradient", "grad" -> {
+                if (!checkPerm(player, "editdeck.gradient")) return true;
+                player.openInventory(new GradientMenu(plugin, player).getInventory());
+            }
+            case "mask", "gmask" -> {
+                if (!checkPerm(player, "editdeck.mask")) return true;
+                player.openInventory(new MaskBuilderMenu(plugin, player).getInventory());
+            }
             default -> MessageUtil.send(player, prefix,
-                    "&eUsage: &f/" + label + " [palette|schem|history|count|viewer|brush|clip|biome|sel|regions|gen|reload]");
+                    "&eUsage: &f/" + label + " [palette|gradient|mask|schem|history|count|viewer|brush|clip|biome|sel|regions|gen|reload]");
         }
         return true;
     }

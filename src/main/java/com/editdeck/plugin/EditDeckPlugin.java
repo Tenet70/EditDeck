@@ -1,16 +1,22 @@
 package com.editdeck.plugin;
 
 import com.editdeck.gui.GuiListener;
+import com.editdeck.hooks.HookManager;
 import com.editdeck.modules.history.EditHistoryManager;
 import com.editdeck.modules.history.WorldEditHistoryListener;
 import com.editdeck.modules.palette.ChatInputListener;
 import com.editdeck.modules.palette.PaletteManager;
+import com.editdeck.modules.schematic.SchematicMetaManager;
 import com.editdeck.modules.schematic.SchematicService;
 import com.editdeck.modules.selection.RegionManager;
+import com.editdeck.modules.survival.SurvivalBuildService;
 import com.editdeck.util.SelectionViewerTask;
+import com.editdeck.util.UpdateChecker;
 import com.editdeck.util.VaultHook;
 import com.editdeck.util.WorldEditHook;
 import com.sk89q.worldedit.WorldEdit;
+import org.bstats.bukkit.Metrics;
+import org.bstats.charts.SimplePie;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -25,6 +31,10 @@ public class EditDeckPlugin extends JavaPlugin {
     private PaletteManager paletteManager;
     private RegionManager regionManager;
     private SchematicService schematicService;
+    private SchematicMetaManager schematicMetaManager;
+    private SurvivalBuildService survivalBuildService;
+    private HookManager hookManager;
+    private UpdateChecker updateChecker;
     private EditHistoryManager editHistoryManager;
     private SelectionViewerTask selectionViewerTask;
     private ChatInputListener chatInputListener;
@@ -38,6 +48,11 @@ public class EditDeckPlugin extends JavaPlugin {
         this.paletteManager = new PaletteManager(this);
         this.regionManager = new RegionManager(this);
         this.schematicService = new SchematicService(this);
+        this.schematicMetaManager = new SchematicMetaManager(this);
+        this.survivalBuildService = new SurvivalBuildService(this);
+        this.hookManager = new HookManager(this);
+        this.hookManager.init();
+        this.updateChecker = new UpdateChecker(this);
         this.editHistoryManager = new EditHistoryManager(this);
         this.selectionViewerTask = new SelectionViewerTask(this, worldEditHook);
         this.chatInputListener = new ChatInputListener(this);
@@ -47,6 +62,7 @@ public class EditDeckPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new GuiListener(this), this);
         getServer().getPluginManager().registerEvents(chatInputListener, this);
         getServer().getPluginManager().registerEvents(worldEditHistoryListener, this);
+        getServer().getPluginManager().registerEvents(updateChecker, this);
 
         // Register WorldEdit EventBus listener
         WorldEdit.getInstance().getEventBus().register(worldEditHistoryListener);
@@ -64,6 +80,18 @@ public class EditDeckPlugin extends JavaPlugin {
         if (configManager.isSchematicEnabled()) {
             schematicService.refreshAsync(null);
         }
+
+        // bStats metrics
+        int pluginId = 36341;
+        Metrics metrics = new Metrics(this, pluginId);
+        metrics.addCustomChart(new SimplePie("worldedit_provider", () ->
+                worldEditHook.isFawePresent() ? "FAWE" : "WorldEdit"));
+        metrics.addCustomChart(new SimplePie("vault_hooked", () ->
+                vaultHook.isAvailable() ? "Yes" : "No"));
+        metrics.addCustomChart(new SimplePie("schematics_enabled", () ->
+                configManager.isSchematicEnabled() ? "Enabled" : "Disabled"));
+
+        updateChecker.checkAsync();
 
         getLogger().info("EditDeck enabled! Hooked into "
                 + (worldEditHook.isFawePresent() ? "FastAsyncWorldEdit" : "WorldEdit")
@@ -85,6 +113,9 @@ public class EditDeckPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (hookManager != null) {
+            hookManager.shutdown();
+        }
         if (selectionViewerTask != null) {
             selectionViewerTask.stop();
         }
@@ -100,6 +131,8 @@ public class EditDeckPlugin extends JavaPlugin {
         configManager.reload();
         paletteManager.loadFile();
         regionManager.loadFile();
+        schematicMetaManager.reload();
+        hookManager.init();
         vaultHook.setup();
         selectionViewerTask.start(configManager.getPreviewIntervalTicks());
         if (configManager.isSchematicEnabled()) {
@@ -129,6 +162,18 @@ public class EditDeckPlugin extends JavaPlugin {
 
     public SchematicService getSchematicService() {
         return schematicService;
+    }
+
+    public SchematicMetaManager getSchematicMetaManager() {
+        return schematicMetaManager;
+    }
+
+    public SurvivalBuildService getSurvivalBuildService() {
+        return survivalBuildService;
+    }
+
+    public HookManager getHookManager() {
+        return hookManager;
     }
 
     public EditHistoryManager getEditHistoryManager() {

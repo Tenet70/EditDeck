@@ -139,12 +139,38 @@ public class ClipboardMenu implements MenuView {
                             : "&eClipboard particle preview disabled.");
                 }
                 case 24 -> {
+                    Optional<BlockVector3> dims = plugin.getWorldEditHook().getClipboardDimensions(clicker);
+                    if (dims.isPresent()) {
+                        double maxR = Math.max(dims.get().x(), dims.get().z());
+                        if (!plugin.getHookManager().checkCenterAndRadiusAccess(clicker, maxR)) {
+                            return;
+                        }
+                    }
+                    if (plugin.getSurvivalBuildService().isActiveFor(clicker)) {
+                        var req = plugin.getSurvivalBuildService().countClipboardBlocks(clicker, false);
+                        if (!plugin.getSurvivalBuildService().checkAndCharge(clicker, req)) {
+                            return;
+                        }
+                    }
                     plugin.getWorldEditHook().pasteClipboard(clicker, false);
                     plugin.getEditHistoryManager().recordManualEdit(clicker, "//paste", 0);
                     MessageUtil.send(clicker, prefix, "&aPasted clipboard at your location.");
                     clicker.closeInventory();
                 }
                 case 25 -> {
+                    Optional<BlockVector3> dims = plugin.getWorldEditHook().getClipboardDimensions(clicker);
+                    if (dims.isPresent()) {
+                        double maxR = Math.max(dims.get().x(), dims.get().z());
+                        if (!plugin.getHookManager().checkCenterAndRadiusAccess(clicker, maxR)) {
+                            return;
+                        }
+                    }
+                    if (plugin.getSurvivalBuildService().isActiveFor(clicker)) {
+                        var req = plugin.getSurvivalBuildService().countClipboardBlocks(clicker, true);
+                        if (!plugin.getSurvivalBuildService().checkAndCharge(clicker, req)) {
+                            return;
+                        }
+                    }
                     plugin.getWorldEditHook().pasteClipboard(clicker, true);
                     plugin.getEditHistoryManager().recordManualEdit(clicker, "//paste -a", 0);
                     MessageUtil.send(clicker, prefix, "&aPasted clipboard (ignoring air) at your location.");

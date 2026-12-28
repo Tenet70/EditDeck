@@ -243,7 +243,22 @@ public class PaletteBuilderMenu implements MenuView {
             return;
         }
         try {
+            var regionOpt = plugin.getWorldEditHook().getSelection(clicker);
+            if (regionOpt.isPresent()) {
+                if (!plugin.getHookManager().checkRegionAccess(clicker, regionOpt.get())) {
+                    return;
+                }
+                if (plugin.getSurvivalBuildService().isActiveFor(clicker)) {
+                    var req = plugin.getSurvivalBuildService().estimatePatternBlocks(pattern, regionOpt.get().getVolume());
+                    if (!plugin.getSurvivalBuildService().checkAndCharge(clicker, req)) {
+                        return;
+                    }
+                }
+            }
+            var snaps = regionOpt.map(r -> plugin.getHookManager().captureSnapshotsIfLogging(clicker, r))
+                    .orElse(java.util.List.of());
             int affected = plugin.getWorldEditHook().applySetPattern(clicker, pattern);
+            plugin.getHookManager().logSnapshotDiffs(clicker, snaps);
             plugin.getEditHistoryManager().recordManualEdit(clicker, "//set " + pattern, affected);
             MessageUtil.send(clicker, prefix, "&aApplied &f//set " + pattern + " &a(&f" + String.format("%,d", affected) + " &ablocks).");
             clicker.closeInventory();
@@ -272,7 +287,22 @@ public class PaletteBuilderMenu implements MenuView {
     private void executeReplace(Player clicker, String maskInput, String pattern) {
         String prefix = plugin.getConfigManager().getPrefix();
         try {
+            var regionOpt = plugin.getWorldEditHook().getSelection(clicker);
+            if (regionOpt.isPresent()) {
+                if (!plugin.getHookManager().checkRegionAccess(clicker, regionOpt.get())) {
+                    return;
+                }
+                if (plugin.getSurvivalBuildService().isActiveFor(clicker)) {
+                    var req = plugin.getSurvivalBuildService().estimatePatternBlocks(pattern, regionOpt.get().getVolume());
+                    if (!plugin.getSurvivalBuildService().checkAndCharge(clicker, req)) {
+                        return;
+                    }
+                }
+            }
+            var snaps = regionOpt.map(r -> plugin.getHookManager().captureSnapshotsIfLogging(clicker, r))
+                    .orElse(java.util.List.of());
             int affected = plugin.getWorldEditHook().applyReplacePattern(clicker, maskInput, pattern);
+            plugin.getHookManager().logSnapshotDiffs(clicker, snaps);
             plugin.getEditHistoryManager().recordManualEdit(clicker, "//replace " + maskInput + " " + pattern, affected);
             MessageUtil.send(clicker, prefix, "&aApplied &f//replace " + maskInput + " " + pattern + " &a(&f" + String.format("%,d", affected) + " &ablocks).");
         } catch (Exception e) {

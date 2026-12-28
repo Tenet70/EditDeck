@@ -5,7 +5,9 @@ import com.editdeck.modules.brush.BrushDesignerMenu;
 import com.editdeck.modules.clipboard.ClipboardMenu;
 import com.editdeck.modules.counter.BlockCounterMenu;
 import com.editdeck.modules.generator.GeneratorMenu;
+import com.editdeck.modules.gradient.GradientMenu;
 import com.editdeck.modules.history.HistoryMenu;
+import com.editdeck.modules.mask.MaskBuilderMenu;
 import com.editdeck.modules.palette.PaletteBuilderMenu;
 import com.editdeck.modules.schematic.SchematicBrowserMenu;
 import com.editdeck.modules.selection.SavedRegionsMenu;
@@ -87,7 +89,10 @@ public class HubMenu implements MenuView {
         inventory.setItem(16, MessageUtil.createItem(Material.GRASS_BLOCK, "&2&lBiome Painter",
                 List.of("&7Browse & apply biomes to", "&7your active selection.", "&eClick to open")));
 
-        // Row 3: Quick Generators, Selection Info/Controls/Viewer, Saved Regions
+        // Row 3: Gradient Generator, Quick Generators, Selection Info/Controls/Viewer, Saved Regions, Mask Builder
+        inventory.setItem(19, MessageUtil.createItem(Material.PRISMARINE_SHARD, "&b&lGradient Generator",
+                List.of("&7Create 2-5 block directional", "&7or radial noise gradients.", "&eClick to open")));
+
         inventory.setItem(20, MessageUtil.createItem(Material.PISTON, "&e&lQuick Generators",
                 List.of("&7Generate spheres, cylinders,", "&7pyramids, walls & faces.", "&eClick to open")));
 
@@ -95,6 +100,9 @@ public class HubMenu implements MenuView {
 
         inventory.setItem(24, MessageUtil.createItem(Material.FILLED_MAP, "&6&lSaved Regions",
                 List.of("&7Save & reload named region", "&7bookmarks (&fregions.yml&7).", "&eClick to open")));
+
+        inventory.setItem(25, MessageUtil.createItem(Material.IRON_BARS, "&d&lMask Builder",
+                List.of("&7Visually build global (//gmask)", "&7and brush (//mask) filters.", "&eClick to open")));
 
         // Bottom row: Website & YamlDeck bridge
         String url = cfg.getWebsiteUrl();
@@ -220,6 +228,13 @@ public class HubMenu implements MenuView {
                 }
                 clicker.openInventory(new BiomePainterMenu(plugin, clicker, 0, "").getInventory());
             }
+            case 19 -> {
+                if (!clicker.hasPermission("editdeck.gradient")) {
+                    MessageUtil.send(clicker, prefix, "&cYou lack permission &feditdeck.gradient&c.");
+                    return;
+                }
+                clicker.openInventory(new GradientMenu(plugin, clicker).getInventory());
+            }
             case 20 -> {
                 if (!clicker.hasPermission("editdeck.gen")) {
                     MessageUtil.send(clicker, prefix, "&cYou lack permission &feditdeck.gen&c.");
@@ -248,6 +263,13 @@ public class HubMenu implements MenuView {
                     return;
                 }
                 clicker.openInventory(new SavedRegionsMenu(plugin, clicker).getInventory());
+            }
+            case 25 -> {
+                if (!clicker.hasPermission("editdeck.mask")) {
+                    MessageUtil.send(clicker, prefix, "&cYou lack permission &feditdeck.mask&c.");
+                    return;
+                }
+                clicker.openInventory(new MaskBuilderMenu(plugin, clicker).getInventory());
             }
             case 31 -> {
                 String url = cfg.getWebsiteUrl();

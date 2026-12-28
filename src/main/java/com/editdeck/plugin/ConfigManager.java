@@ -40,6 +40,22 @@ public class ConfigManager {
     private double defaultPricePerBlock;
     private final Map<Material, Double> blockPrices = new EnumMap<>(Material.class);
 
+    private boolean survivalModeEnabled;
+    private String survivalModeType;
+    private double survivalCostPerBlock;
+    private String survivalBypassPermission;
+    private boolean updateCheckerEnabled;
+
+    private boolean hookWorldGuardEnabled;
+    private boolean hookWorldGuardEnforce;
+    private boolean hookPlotSquaredEnabled;
+    private boolean hookPlotSquaredEnforce;
+    private boolean hookCoreProtectEnabled;
+    private boolean hookCoreProtectLogEdits;
+    private boolean hookGriefPreventionEnabled;
+    private boolean hookGriefPreventionEnforce;
+    private boolean hookPlaceholderApiEnabled;
+
     public ConfigManager(EditDeckPlugin plugin) {
         this.plugin = plugin;
         reload();
@@ -85,6 +101,22 @@ public class ConfigManager {
                 }
             }
         }
+
+        this.survivalModeEnabled = cfg.getBoolean("survival-mode.enabled", false);
+        this.survivalModeType = cfg.getString("survival-mode.mode", "BOTH").toUpperCase();
+        this.survivalCostPerBlock = Math.max(0.0, cfg.getDouble("survival-mode.cost-per-block", 1.0));
+        this.survivalBypassPermission = cfg.getString("survival-mode.bypass-permission", "editdeck.bypass.survival");
+        this.updateCheckerEnabled = cfg.getBoolean("update-checker.enabled", true);
+
+        this.hookWorldGuardEnabled = cfg.getBoolean("hooks.worldguard.enabled", true);
+        this.hookWorldGuardEnforce = cfg.getBoolean("hooks.worldguard.enforce-regions", true);
+        this.hookPlotSquaredEnabled = cfg.getBoolean("hooks.plotsquared.enabled", true);
+        this.hookPlotSquaredEnforce = cfg.getBoolean("hooks.plotsquared.enforce-plots", true);
+        this.hookCoreProtectEnabled = cfg.getBoolean("hooks.coreprotect.enabled", true);
+        this.hookCoreProtectLogEdits = cfg.getBoolean("hooks.coreprotect.log-edits", true);
+        this.hookGriefPreventionEnabled = cfg.getBoolean("hooks.griefprevention.enabled", true);
+        this.hookGriefPreventionEnforce = cfg.getBoolean("hooks.griefprevention.enforce-claims", true);
+        this.hookPlaceholderApiEnabled = cfg.getBoolean("hooks.placeholderapi.enabled", true);
     }
 
     public String getPrefix() {
@@ -169,5 +201,61 @@ public class ConfigManager {
 
     public double getPriceForMaterial(Material material) {
         return blockPrices.getOrDefault(material, defaultPricePerBlock);
+    }
+
+    public boolean isSurvivalModeEnabled() {
+        return survivalModeEnabled;
+    }
+
+    public String getSurvivalModeType() {
+        return survivalModeType;
+    }
+
+    public double getSurvivalCostPerBlock() {
+        return survivalCostPerBlock;
+    }
+
+    public String getSurvivalBypassPermission() {
+        return survivalBypassPermission;
+    }
+
+    public boolean isUpdateCheckerEnabled() {
+        return updateCheckerEnabled;
+    }
+
+    public boolean isHookWorldGuardEnabled() {
+        return hookWorldGuardEnabled;
+    }
+
+    public boolean isHookWorldGuardEnforce() {
+        return hookWorldGuardEnforce;
+    }
+
+    public boolean isHookPlotSquaredEnabled() {
+        return hookPlotSquaredEnabled;
+    }
+
+    public boolean isHookPlotSquaredEnforce() {
+        return hookPlotSquaredEnforce;
+    }
+
+    public boolean isHookCoreProtectEnabled() {
+        return hookCoreProtectEnabled;
+    }
+
+    public boolean isHookCoreProtectLogEdits() {
+        return hookCoreProtectLogEdits;
+    }
+
+    public boolean isHookGriefPreventionEnabled() {
+        return hookGriefPreventionEnabled;
+    }
+
+    public boolean isHookGriefPreventionEnforce() {
+        return hookGriefPreventionEnforce;
+    }
+
+    public boolean isHookPlaceholderApiEnabled() {
+        return hookPlaceholderApiEnabled;
     }
 }

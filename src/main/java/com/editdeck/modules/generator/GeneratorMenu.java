@@ -135,7 +135,27 @@ public class GeneratorMenu implements MenuView {
     private void runGen(Player clicker, String shape, String pattern, GenState st) {
         String prefix = plugin.getConfigManager().getPrefix();
         try {
+            boolean isSelShape = shape.equalsIgnoreCase("walls") || shape.equalsIgnoreCase("faces");
+            var regionOpt = plugin.getWorldEditHook().getSelection(clicker);
+            if (isSelShape && regionOpt.isPresent()) {
+                if (!plugin.getHookManager().checkRegionAccess(clicker, regionOpt.get())) {
+                    return;
+                }
+            } else if (!isSelShape && !plugin.getHookManager().checkCenterAndRadiusAccess(clicker, st.radius)) {
+                return;
+            }
+            if (plugin.getSurvivalBuildService().isActiveFor(clicker)) {
+                long estVol = plugin.getSurvivalBuildService().estimateShapeVolume(clicker, shape, st.radius, st.height, st.filled);
+                var req = plugin.getSurvivalBuildService().estimatePatternBlocks(pattern, estVol);
+                if (!plugin.getSurvivalBuildService().checkAndCharge(clicker, req)) {
+                    return;
+                }
+            }
+            var snaps = (isSelShape && regionOpt.isPresent())
+                    ? plugin.getHookManager().captureSnapshotsIfLogging(clicker, regionOpt.get())
+                    : java.util.List.<com.editdeck.hooks.HookManager.BlockSnapshot>of();
             int affected = plugin.getWorldEditHook().generateShape(clicker, shape, pattern, st.radius, st.height, st.filled);
+            plugin.getHookManager().logSnapshotDiffs(clicker, snaps);
             plugin.getEditHistoryManager().recordManualEdit(clicker, "gen:" + shape + " " + pattern, affected);
             MessageUtil.send(clicker, prefix, "&aGenerated &f" + shape + " &a(&f" + String.format("%,d", affected) + " &ablocks).");
             clicker.closeInventory();

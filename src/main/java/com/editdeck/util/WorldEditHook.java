@@ -228,6 +228,60 @@ public class WorldEditHook {
     }
 
     /**
+     * Parses a WorldEdit Mask string and applies it as the player's global mask (//gmask).
+     */
+    public void applyGlobalMask(Player player, String maskInput) throws Exception {
+        com.sk89q.worldedit.entity.Player wePlayer = adaptPlayer(player);
+        LocalSession session = WorldEdit.getInstance().getSessionManager().get(wePlayer);
+        if (maskInput == null || maskInput.isBlank()) {
+            session.setMask(null);
+            return;
+        }
+        ParserContext ctx = createParserContext(wePlayer, session);
+        Mask mask = WorldEdit.getInstance().getMaskFactory().parseFromInput(maskInput, ctx);
+        session.setMask(mask);
+    }
+
+    /**
+     * Parses a WorldEdit Mask string and applies it to the BrushTool on the player's held item (//mask).
+     */
+    public void applyBrushMask(Player player, Material heldMaterial, String maskInput) throws Exception {
+        ItemType itemType = BukkitAdapter.asItemType(heldMaterial);
+        if (itemType == null) {
+            throw new IllegalArgumentException("Hold a brush tool item in your main hand.");
+        }
+        com.sk89q.worldedit.entity.Player wePlayer = adaptPlayer(player);
+        LocalSession session = WorldEdit.getInstance().getSessionManager().get(wePlayer);
+        BrushTool tool = session.getBrushTool(itemType);
+        if (maskInput == null || maskInput.isBlank()) {
+            tool.setMask(null);
+            return;
+        }
+        ParserContext ctx = createParserContext(wePlayer, session);
+        Mask mask = WorldEdit.getInstance().getMaskFactory().parseFromInput(maskInput, ctx);
+        tool.setMask(mask);
+    }
+
+    /**
+     * Clears both the player's global mask and held brush mask (if holding a non-air item).
+     */
+    public void clearMasks(Player player) {
+        com.sk89q.worldedit.entity.Player wePlayer = adaptPlayer(player);
+        LocalSession session = WorldEdit.getInstance().getSessionManager().get(wePlayer);
+        session.setMask(null);
+        Material held = player.getInventory().getItemInMainHand().getType();
+        if (!held.isAir()) {
+            ItemType itemType = BukkitAdapter.asItemType(held);
+            if (itemType != null) {
+                try {
+                    session.getBrushTool(itemType).setMask(null);
+                } catch (Exception ignored) {
+                }
+            }
+        }
+    }
+
+    /**
      * Copies or cuts the player's active selection into their WorldEdit clipboard.
      */
     public long copySelection(Player player, boolean cut) throws Exception {

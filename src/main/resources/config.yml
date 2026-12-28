@@ -59,3 +59,32 @@ counter:
       GRASS_BLOCK: 0.25
       OAK_PLANKS: 0.50
       GLASS: 1.00
+
+# Survival-Safe / Economy Build Mode (optional; disabled by default)
+survival-mode:
+  enabled: false
+  # Mode: INVENTORY, ECONOMY, or BOTH
+  mode: "BOTH"
+  cost-per-block: 1.0
+  bypass-permission: "editdeck.bypass.survival"
+
+# SpigotMC Update Checker
+update-checker:
+  enabled: true
+
+# Optional third-party plugin integrations
+hooks:
+  worldguard:
+    enabled: true
+    enforce-regions: true
+  plotsquared:
+    enabled: true
+    enforce-plots: true
+  coreprotect:
+    enabled: true
+    log-edits: true
+  griefprevention:
+    enabled: true
+    enforce-claims: true
+  placeholderapi:
+    enabled: true
