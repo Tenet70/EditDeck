@@ -1,17 +1,50 @@
-name: YamlDeck
-version: '${version}'
-main: com.yamldeck.YamlDeckPlugin
+name: EditDeck
+version: ${version}
+main: com.editdeck.plugin.EditDeckPlugin
 api-version: '1.21'
-description: YamlDeck — Lightweight, zero-dependency in-game GUI config editor for Paper/Spigot.
+description: All-in-one in-game GUI companion addon for WorldEdit and FastAsyncWorldEdit.
+author: EditDeck
+depend: [WorldEdit]
+softdepend: [FastAsyncWorldEdit, Vault]
 
 commands:
-  yamldeck:
-    description: Open the YamlDeck in-game config.yml editor or reload configs
-    usage: /<command> [reload [plugin]]
-    aliases: [yd, cfgedit, configgui, cgui]
-    permission: yamldeck.admin
+  editdeck:
+    description: Opens the EditDeck Hub GUI or runs a module subcommand.
+    aliases: [ed, wegui]
+    usage: /<command> [palette|schem|history|count|reload]
+    permission: editdeck.use
 
 permissions:
-  yamldeck.admin:
-    description: Allows opening and editing plugin config.yml files via YamlDeck
+  editdeck.use:
+    description: Allows using EditDeck GUIs and commands.
     default: op
+  editdeck.admin:
+    description: Allows reloading EditDeck configuration.
+    default: op
+  editdeck.palette:
+    description: Allows using the Pattern & Palette Builder module.
+    default: true
+  editdeck.schem:
+    description: Allows using the Schematic Browser & Preview module.
+    default: true
+  editdeck.history:
+    description: Allows using the Edit History / Undo Inspector module.
+    default: true
+  editdeck.count:
+    description: Allows using the Selection Block Counter & Cost Estimator module.
+    default: true
+  editdeck.brush:
+    description: Allows using the Brush & Tool Designer module.
+    default: true
+  editdeck.clip:
+    description: Allows using the Clipboard & Transform module.
+    default: true
+  editdeck.biome:
+    description: Allows using the Biome Painter module.
+    default: true
+  editdeck.sel:
+    description: Allows using Selection Controls & Saved Regions.
+    default: true
+  editdeck.gen:
+    description: Allows using Quick Generators.
+    default: true

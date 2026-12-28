@@ -1,26 +1,61 @@
-# YamlDeck Configuration
-# Use /yamldeck reload after editing this file.
+# EditDeck Configuration
 
-webhook:
-  # Enable the built-in HTTP server for remote / Discord config editing.
-  # Keep disabled until you set a strong secret!
-  enabled: false
-  bind-address: "0.0.0.0"
-  port: 8765
+# Prefix used in chat messages (supports MiniMessage or legacy '&' color codes)
+prefix: "&8[&bEditDeck&8] &r"
 
-  # Secret token for JSON webhook endpoints (/webhook/get, /webhook/edit, /webhook/reload).
-  # Send as header: Authorization: Bearer <secret>
-  secret: "CHANGE_ME_TO_A_LONG_RANDOM_SECRET"
+# Startup & Player Join "Deck Ready" + Website Banner
+banner:
+  # Log your website banner to console when EditDeck loads
+  console-on-load: true
+  # Send a "Deck ready" message on join to players with editdeck.use
+  notify-on-join: true
+  delay-ticks: 40
+  website-url: "https://www.kmbk.ca"
+  join-message: "&aYour &b&lEditDeck &ais ready! Use &f/ed &ato open."
+  join-website-message: "&7More plugins & updates: &b&n{url}"
 
-  # Optional: Restrict which plugins can be edited via webhook.
-  # Leave empty [] to allow all plugins with a config.yml inside plugins/.
-  allowed-plugins: []
+# Selection Viewer (particle highlight around your active WorldEdit selection)
+selection-viewer:
+  auto-enable-on-join: true
 
-discord:
-  # Optional: Discord Channel Webhook URL to log config edits & reloads.
-  # Example: "https://discord.com/api/webhooks/123456789/abcdef..."
-  notify-webhook-url: ""
+# Enable or disable individual modules
+modules:
+  palette-builder: true
+  schematic-browser: true
+  edit-history: true
+  block-counter: true
 
-  # Optional: Discord Application Public Key (hex) to enable the native
-  # Discord Interactions endpoint at POST /discord (Ed25519 verified).
-  public-key: ""
+# Schematic Browser & Preview settings
+schematics:
+  # Particle bounding-box preview settings
+  preview-interval-ticks: 10
+  preview-duration-seconds: 60
+  # Leave empty to use WorldEdit's configured schematics directory
+  custom-directory: ""
+
+# Edit History Inspector settings
+history:
+  max-entries-per-player: 20
+
+# Selection Block Counter & Cost Estimator settings
+counter:
+  # Maximum number of blocks allowed in a selection scan (prevents server lag on massive regions)
+  max-scan-volume: 5000000
+  # Vault economy pricing (requires Vault + an economy plugin)
+  vault:
+    enabled: true
+    currency-symbol: "$"
+    default-price-per-block: 0.50
+    # Override prices per Material name (uppercase Bukkit Material)
+    block-prices:
+      DIAMOND_BLOCK: 250.00
+      EMERALD_BLOCK: 200.00
+      GOLD_BLOCK: 75.00
+      IRON_BLOCK: 25.00
+      NETHERITE_BLOCK: 1000.00
+      STONE: 0.10
+      COBBLESTONE: 0.05
+      DIRT: 0.05
+      GRASS_BLOCK: 0.25
+      OAK_PLANKS: 0.50
+      GLASS: 1.00

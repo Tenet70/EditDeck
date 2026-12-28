@@ -1,1 +1,1 @@
-rootProject.name = "YamlDeck"
+rootProject.name = "EditDeck"

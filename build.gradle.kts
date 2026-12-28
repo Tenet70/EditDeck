@@ -2,16 +2,26 @@ plugins {
     java
 }
 
-group = "com.yamldeck"
+group = "com.editdeck"
 version = "1.0.0"
 
 repositories {
     mavenCentral()
     maven("https://repo.papermc.io/repository/maven-public/")
+    maven("https://maven.enginehub.org/repo/")
+    maven("https://jitpack.io")
 }
 
 dependencies {
     compileOnly("io.papermc.paper:paper-api:1.21.4-R0.1-SNAPSHOT")
+    compileOnly("com.sk89q.worldedit:worldedit-bukkit:7.3.9") {
+        exclude(group = "com.google.guava", module = "guava")
+        exclude(group = "com.google.code.gson", module = "gson")
+        exclude(group = "it.unimi.dsi", module = "fastutil")
+    }
+    compileOnly("com.github.MilkBowl:VaultAPI:1.7.1") {
+        exclude(group = "org.bukkit", module = "bukkit")
+    }
 }
 
 java {
@@ -40,7 +50,7 @@ tasks {
     }
 
     jar {
-        archiveBaseName.set("YamlDeck")
+        archiveBaseName.set("EditDeck")
         archiveVersion.set(project.version.toString())
     }
 }

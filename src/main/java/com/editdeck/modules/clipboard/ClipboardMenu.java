@@ -1,0 +1,161 @@
+package com.editdeck.modules.clipboard;
+
+import com.editdeck.gui.HubMenu;
+import com.editdeck.gui.MenuHolder;
+import com.editdeck.gui.MenuView;
+import com.editdeck.plugin.EditDeckPlugin;
+import com.editdeck.util.MessageUtil;
+import com.sk89q.worldedit.math.BlockVector3;
+import org.bukkit.Bukkit;
+import org.bukkit.Material;
+import org.bukkit.entity.Player;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.ItemStack;
+
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Clipboard & Transform Controls GUI (/ed clip).
+ */
+public class ClipboardMenu implements MenuView {
+
+    private final EditDeckPlugin plugin;
+    private final Player player;
+    private final Inventory inventory;
+
+    public ClipboardMenu(EditDeckPlugin plugin, Player player) {
+        this.plugin = plugin;
+        this.player = player;
+        this.inventory = Bukkit.createInventory(new MenuHolder(this), 36,
+                MessageUtil.color("&8&lEditDeck &7— &bClipboard & Transform"));
+        render();
+    }
+
+    public void render() {
+        ItemStack filler = MessageUtil.createItem(Material.GRAY_STAINED_GLASS_PANE, " ");
+        for (int i = 0; i < 36; i++) {
+            inventory.setItem(i, filler);
+        }
+
+        Optional<BlockVector3> dimsOpt = plugin.getWorldEditHook().getClipboardDimensions(player);
+        String dimsText = dimsOpt.map(d -> d.x() + " x " + d.y() + " x " + d.z()).orElse("Empty");
+
+        inventory.setItem(10, MessageUtil.createItem(Material.BOOK, "&a&lCopy Selection (//copy)",
+                List.of("&7Copies your active selection", "&7into your WorldEdit clipboard.")));
+        inventory.setItem(11, MessageUtil.createItem(Material.SHEARS, "&c&lCut Selection (//cut)",
+                List.of("&7Copies your selection and", "&7replaces it with air.")));
+
+        inventory.setItem(13, MessageUtil.createItem(Material.COMPASS, "&e&lRotate 90°",
+                List.of("&7Rotates clipboard 90° clockwise.", "&7Clipboard: &f" + dimsText)));
+        inventory.setItem(14, MessageUtil.createItem(Material.CLOCK, "&e&lRotate 180°",
+                List.of("&7Rotates clipboard 180°.", "&7Clipboard: &f" + dimsText)));
+        inventory.setItem(15, MessageUtil.createItem(Material.RECOVERY_COMPASS, "&e&lRotate 270°",
+                List.of("&7Rotates clipboard 270° clockwise.", "&7Clipboard: &f" + dimsText)));
+
+        inventory.setItem(19, MessageUtil.createItem(Material.RED_BANNER, "&b&lFlip X (East/West)",
+                List.of("&7Mirrors clipboard along X axis.")));
+        inventory.setItem(20, MessageUtil.createItem(Material.YELLOW_BANNER, "&b&lFlip Y (Up/Down)",
+                List.of("&7Mirrors clipboard vertically.")));
+        inventory.setItem(21, MessageUtil.createItem(Material.BLUE_BANNER, "&b&lFlip Z (North/South)",
+                List.of("&7Mirrors clipboard along Z axis.")));
+
+        inventory.setItem(23, MessageUtil.createItem(Material.ENDER_EYE, "&d&lToggle Clipboard Preview",
+                List.of("&7Shows particle bounding box", "&7for your current clipboard here.", "&7Size: &f" + dimsText)));
+
+        inventory.setItem(24, MessageUtil.createItem(Material.LIME_CONCRETE, "&a&lPaste (//paste)",
+                List.of("&7Pastes clipboard at your location.")));
+        inventory.setItem(25, MessageUtil.createItem(Material.GREEN_CONCRETE, "&a&lPaste No-Air (//paste -a)",
+                List.of("&7Pastes clipboard ignoring air blocks.")));
+
+        inventory.setItem(27, MessageUtil.createItem(Material.ARROW, "&e&lBack to Hub"));
+    }
+
+    @Override
+    public Inventory getInventory() {
+        return inventory;
+    }
+
+    @Override
+    public void handleClick(InventoryClickEvent event) {
+        event.setCancelled(true);
+        if (!(event.getWhoClicked() instanceof Player clicker)) {
+            return;
+        }
+        if (!event.getInventory().equals(event.getClickedInventory())) {
+            return;
+        }
+
+        String prefix = plugin.getConfigManager().getPrefix();
+        try {
+            switch (event.getSlot()) {
+                case 10 -> {
+                    long vol = plugin.getWorldEditHook().copySelection(clicker, false);
+                    MessageUtil.send(clicker, prefix, "&aCopied &f" + String.format("%,d", vol) + " &ablocks to clipboard.");
+                    render();
+                }
+                case 11 -> {
+                    long vol = plugin.getWorldEditHook().copySelection(clicker, true);
+                    plugin.getEditHistoryManager().recordManualEdit(clicker, "//cut", vol);
+                    MessageUtil.send(clicker, prefix, "&aCut &f" + String.format("%,d", vol) + " &ablocks to clipboard.");
+                    render();
+                }
+                case 13 -> {
+                    plugin.getWorldEditHook().rotateClipboard(clicker, 90);
+                    MessageUtil.send(clicker, prefix, "&aRotated clipboard &f90°&a.");
+                }
+                case 14 -> {
+                    plugin.getWorldEditHook().rotateClipboard(clicker, 180);
+                    MessageUtil.send(clicker, prefix, "&aRotated clipboard &f180°&a.");
+                }
+                case 15 -> {
+                    plugin.getWorldEditHook().rotateClipboard(clicker, 270);
+                    MessageUtil.send(clicker, prefix, "&aRotated clipboard &f270°&a.");
+                }
+                case 19 -> {
+                    plugin.getWorldEditHook().flipClipboard(clicker, "x");
+                    MessageUtil.send(clicker, prefix, "&aFlipped clipboard along &fX&a.");
+                }
+                case 20 -> {
+                    plugin.getWorldEditHook().flipClipboard(clicker, "y");
+                    MessageUtil.send(clicker, prefix, "&aFlipped clipboard along &fY&a.");
+                }
+                case 21 -> {
+                    plugin.getWorldEditHook().flipClipboard(clicker, "z");
+                    MessageUtil.send(clicker, prefix, "&aFlipped clipboard along &fZ&a.");
+                }
+                case 23 -> {
+                    Optional<BlockVector3> dims = plugin.getWorldEditHook().getClipboardDimensions(clicker);
+                    if (dims.isEmpty()) {
+                        MessageUtil.send(clicker, prefix, "&cYour clipboard is empty.");
+                        return;
+                    }
+                    boolean enabled = plugin.getSelectionViewerTask().toggleSchematicPreview(
+                            clicker, "__clipboard__", dims.get(), plugin.getConfigManager().getPreviewDurationSeconds()
+                    );
+                    MessageUtil.send(clicker, prefix, enabled
+                            ? "&aClipboard particle preview enabled."
+                            : "&eClipboard particle preview disabled.");
+                }
+                case 24 -> {
+                    plugin.getWorldEditHook().pasteClipboard(clicker, false);
+                    plugin.getEditHistoryManager().recordManualEdit(clicker, "//paste", 0);
+                    MessageUtil.send(clicker, prefix, "&aPasted clipboard at your location.");
+                    clicker.closeInventory();
+                }
+                case 25 -> {
+                    plugin.getWorldEditHook().pasteClipboard(clicker, true);
+                    plugin.getEditHistoryManager().recordManualEdit(clicker, "//paste -a", 0);
+                    MessageUtil.send(clicker, prefix, "&aPasted clipboard (ignoring air) at your location.");
+                    clicker.closeInventory();
+                }
+                case 27 -> clicker.openInventory(new HubMenu(plugin, clicker).getInventory());
+                default -> {
+                }
+            }
+        } catch (Exception e) {
+            MessageUtil.send(clicker, prefix, "&cClipboard action failed: &f" + e.getMessage());
+        }
+    }
+}

@@ -1,33 +1,30 @@
-# YamlDeck — In-Game GUI Config Editor
+# EditDeck — All-in-One WorldEdit & FAWE GUI Companion
 
-A lightweight, zero-dependency **Paper / Spigot 1.21+** plugin (Java 21) for browsing, editing, and reloading plugin `config.yml` files directly in-game — with optional **Discord** & **HTTP Webhook** integration.
+A lightweight, production-ready **Paper / Spigot 1.21+** plugin (Java 21) providing an all-in-one in-game GUI companion for **WorldEdit** and **FastAsyncWorldEdit (FAWE)**, with optional **Vault** and **YamlDeck** integration.
 
-## Features
+Website: [https://www.kmbk.ca](https://www.kmbk.ca)
 
-- **Plugin Selector GUI (54-slot Chest):** Lists all loaded plugins with a `config.yml`, showing version, file size, and pagination.
-- **YAML Key Browser & Editor:**
-  - **ConfigurationSection (Chest):** Drill into nested sections.
-  - **Boolean (Lime / Red Dye):** Click to toggle `true` / `false`.
-  - **Integer / Double (Repeater):** Left-click `+1`, Right-click `-1`, Shift-click for exact chat input.
-  - **String (Name Tag):** Click to edit via chat (`cancel` aborts).
-  - **String List (Book):** Sub-GUI to view, remove, or add entries via chat.
-- **Navigation & Safety Bar:**
-  - **Back** (`Arrow`) to go up a section or return to the Plugin Selector.
-  - **Save & Reload** (`Emerald`) creates a `config.yml.bak` backup (once per session), writes `config.yml`, and calls `reloadConfig()`.
-  - **Reload from Disk** (`Clock`) discards unsaved GUI edits, reloads `config.yml` from disk, and calls `reloadConfig()`.
-- **Security:** Strictly locks all file access (including symlink checks) to `Bukkit.getPluginsFolder()` and cancels all inventory click/drag events.
-- **Discord & HTTP Webhooks (Built-in, Zero Dependencies):**
-  - Outbound Discord channel embed notifications on saves/reloads.
-  - Optional embedded HTTP server (`POST /webhook/edit`, `GET /webhook/get`, `POST /webhook/reload`) with Bearer token auth.
-  - Native Discord Interactions endpoint (`POST /discord`) with Java 21 `Ed25519` signature verification for `/config <get|set|reload>`.
+## Modules
+
+1. **Pattern & Palette Builder (`/ed palette`)** — Drop blocks from your inventory into a 27-slot grid, adjust weights (`+5%` / `-5%`), save/load per-player palettes (`palettes.yml`), and apply `//set` or `//replace` with WorldEdit undo support.
+2. **Schematic Browser & Preview (`/ed schem`)** — Asynchronously scans `schematics/` (including subfolders), caches dimensions & volume, loads into your clipboard (left-click), or toggles a particle bounding-box preview (right-click).
+3. **Edit History / Undo Inspector (`/ed history`)** — Tracks recent `EditSession` operations per player with **Step Undo / Redo** and **Teleport to Edit**.
+4. **Selection Block Counter & Cost Estimator (`/ed count`)** — Counts blocks asynchronously via thread-safe `ChunkSnapshot`s, showing stacks, shulkers, optional **Vault** cost, and **Export to Chat**.
+5. **Selection Viewer (`/ed viewer`)** — Highlights your active WorldEdit selection bounds with particles (auto-enabled on join by default).
+6. **Brush & Tool Designer (`/ed brush`)** — Configure Sphere, Hollow Sphere, Cylinder, Smooth, and Gravity brushes with radius, mask, and palette patterns, bound to your held item.
+7. **Clipboard & Transform Controls (`/ed clip`)** — Copy, cut, rotate (`90°/180°/270°`), flip (`X/Y/Z`), paste (`//paste`, `//paste -a`), and live clipboard particle preview.
+8. **Biome Painter & Inspector (`/ed biome`)** — Paginated biome browser with chat search and `//setbiome` application.
+9. **Selection Controls & Saved Regions (`/ed sel`, `/ed regions`)** — `//expand vert`, expand/contract/shift, mode switching (`cuboid`, `sphere`, `cyl`, `poly`), and per-player region bookmarks (`regions.yml`).
+10. **Quick Generators (`/ed gen`)** — Parametric Sphere, Cylinder, Pyramid, Walls, and Faces generators using your active Palette Builder mix.
+11. **YamlDeck Bridge** — Detects **YamlDeck** if installed and adds a quick **Edit Config (YamlDeck)** button in the Hub GUI.
 
 ## Commands & Permissions
 
 | Command | Aliases | Permission | Description |
 | :--- | :--- | :--- | :--- |
-| `/yamldeck` | `/yd`, `/cfgedit`, `/cgui` | `yamldeck.admin` (op) | Open the in-game GUI editor |
-| `/yamldeck reload` | — | `yamldeck.admin` (op) | Reload YamlDeck's `config.yml` and webhook server |
-| `/yamldeck reload <plugin>` | — | `yamldeck.admin` (op) | Reload a target plugin's `config.yml` and refresh open GUIs |
+| `/editdeck` | `/ed`, `/wegui` | `editdeck.use` | Open the EditDeck Hub GUI |
+| `/ed <module>` | — | `editdeck.<module>` | Open `palette`, `schem`, `history`, `count`, `viewer`, `brush`, `clip`, `biome`, `sel`, `regions`, `gen` |
+| `/ed reload` | — | `editdeck.admin` | Reload config, palettes, regions, and schematic cache |
 
 ## Building
 
@@ -35,4 +32,4 @@ A lightweight, zero-dependency **Paper / Spigot 1.21+** plugin (Java 21) for bro
 ./gradlew clean build
 ```
 
-Output JAR: `build/libs/YamlDeck-1.0.0.jar` (~52 KB, zero shaded libraries).
+Output JAR: `build/libs/EditDeck-1.0.0.jar` (~171 KB, `compileOnly` dependencies).
