@@ -1,0 +1,42 @@
+# EditDeck Palettes & Starter Presets
+# Starter presets under "presets:" are loaded automatically on first run
+# and never overwrite your personal palettes under "players:".
+
+presets:
+  stone_weathering:
+    entries:
+      - "0:STONE:40"
+      - "1:COBBLESTONE:30"
+      - "2:ANDESITE:20"
+      - "3:CRACKED_STONE_BRICKS:10"
+    pattern: "40%stone,30%cobblestone,20%andesite,10%cracked_stone_bricks"
+  deepslate_fade:
+    entries:
+      - "0:DEEPSLATE:35"
+      - "1:COBBLED_DEEPSLATE:30"
+      - "2:TUFF:20"
+      - "3:BASALT:15"
+    pattern: "35%deepslate,30%cobbled_deepslate,20%tuff,15%basalt"
+  mossy_ruin:
+    entries:
+      - "0:MOSSY_COBBLESTONE:35"
+      - "1:MOSSY_STONE_BRICKS:30"
+      - "2:MOSS_BLOCK:20"
+      - "3:CRACKED_STONE_BRICKS:15"
+    pattern: "35%mossy_cobblestone,30%mossy_stone_bricks,20%moss_block,15%cracked_stone_bricks"
+  desert_sand:
+    entries:
+      - "0:SAND:35"
+      - "1:SANDSTONE:30"
+      - "2:SMOOTH_SANDSTONE:20"
+      - "3:CUT_SANDSTONE:15"
+    pattern: "35%sand,30%sandstone,20%smooth_sandstone,15%cut_sandstone"
+  forest_floor:
+    entries:
+      - "0:GRASS_BLOCK:40"
+      - "1:MOSS_BLOCK:25"
+      - "2:COARSE_DIRT:20"
+      - "3:PODZOL:15"
+    pattern: "40%grass_block,25%moss_block,20%coarse_dirt,15%podzol"
+
+players: {}

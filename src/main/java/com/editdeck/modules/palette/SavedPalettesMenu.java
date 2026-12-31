@@ -23,7 +23,9 @@ public class SavedPalettesMenu implements MenuView {
     private final EditDeckPlugin plugin;
     private final Player player;
     private final Inventory inventory;
-    private final List<PaletteManager.SavedPalette> displayed = new ArrayList<>();
+    private final List<DisplayedEntry> displayed = new ArrayList<>();
+
+    private record DisplayedEntry(PaletteManager.SavedPalette palette, boolean preset) {}
 
     public SavedPalettesMenu(EditDeckPlugin plugin, Player player) {
         this.plugin = plugin;
@@ -37,12 +39,33 @@ public class SavedPalettesMenu implements MenuView {
         inventory.clear();
         displayed.clear();
 
-        Map<String, PaletteManager.SavedPalette> saved = plugin.getPaletteManager().getSavedPalettes(player.getUniqueId());
         int slot = 0;
+
+        // Starter Presets first
+        Map<String, PaletteManager.SavedPalette> presets = plugin.getPaletteManager().getStarterPresets();
+        for (PaletteManager.SavedPalette preset : presets.values()) {
+            if (slot >= 45) break;
+            Material icon = preset.entries().values().stream()
+                    .findFirst()
+                    .map(PaletteEntry::getMaterial)
+                    .orElse(Material.PAINTING);
+
+            List<String> lore = new ArrayList<>();
+            lore.add("&bBuilt-in Starter Preset");
+            lore.add("&7Blocks: &f" + preset.entries().size());
+            lore.add("&7Pattern: &b" + (preset.pattern().isEmpty() ? "(empty)" : preset.pattern()));
+            lore.add("");
+            lore.add("&aLeft-Click: &7Load into Palette Builder");
+
+            inventory.setItem(slot, MessageUtil.createItem(icon, "&b&l[Preset] &f" + preset.name(), lore));
+            displayed.add(new DisplayedEntry(preset, true));
+            slot++;
+        }
+
+        // Player's saved palettes
+        Map<String, PaletteManager.SavedPalette> saved = plugin.getPaletteManager().getSavedPalettes(player.getUniqueId());
         for (PaletteManager.SavedPalette palette : saved.values()) {
-            if (slot >= 45) {
-                break;
-            }
+            if (slot >= 45) break;
             Material icon = palette.entries().values().stream()
                     .findFirst()
                     .map(PaletteEntry::getMaterial)
@@ -56,7 +79,7 @@ public class SavedPalettesMenu implements MenuView {
             lore.add("&cRight-Click: &7Delete saved palette");
 
             inventory.setItem(slot, MessageUtil.createItem(icon, "&e&l" + palette.name(), lore));
-            displayed.add(palette);
+            displayed.add(new DisplayedEntry(palette, false));
             slot++;
         }
 
@@ -90,9 +113,14 @@ public class SavedPalettesMenu implements MenuView {
         }
 
         if (slot >= 0 && slot < displayed.size()) {
-            PaletteManager.SavedPalette chosen = displayed.get(slot);
+            DisplayedEntry entry = displayed.get(slot);
+            PaletteManager.SavedPalette chosen = entry.palette();
             String prefix = plugin.getConfigManager().getPrefix();
             if (event.isRightClick()) {
+                if (entry.preset()) {
+                    MessageUtil.send(clicker, prefix, "&eBuilt-in starter presets cannot be deleted.");
+                    return;
+                }
                 plugin.getPaletteManager().deleteSavedPalette(clicker.getUniqueId(), chosen.name());
                 MessageUtil.send(clicker, prefix, "&eDeleted palette &f" + chosen.name() + "&e.");
                 render();

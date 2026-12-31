@@ -5,6 +5,7 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -34,6 +35,8 @@ public class ConfigManager {
 
     private int maxHistoryEntries;
     private long maxScanVolume;
+    private int maxStackDistance;
+    private List<String> defaultPinnedActions;
 
     private boolean vaultEnabled;
     private String currencySymbol;
@@ -86,6 +89,11 @@ public class ConfigManager {
 
         this.maxHistoryEntries = Math.max(1, cfg.getInt("history.max-entries-per-player", 20));
         this.maxScanVolume = Math.max(1000L, cfg.getLong("counter.max-scan-volume", 5_000_000L));
+        this.maxStackDistance = Math.max(1, cfg.getInt("stack.max-distance", 50));
+        List<String> pins = cfg.getStringList("pinned-actions.defaults");
+        this.defaultPinnedActions = pins.isEmpty()
+                ? List.of("undo", "expand_vert", "toggle_viewer", "palette_set", "paste")
+                : List.copyOf(pins);
 
         this.vaultEnabled = cfg.getBoolean("counter.vault.enabled", true);
         this.currencySymbol = cfg.getString("counter.vault.currency-symbol", "$");
@@ -185,6 +193,14 @@ public class ConfigManager {
 
     public long getMaxScanVolume() {
         return maxScanVolume;
+    }
+
+    public int getMaxStackDistance() {
+        return maxStackDistance;
+    }
+
+    public List<String> getDefaultPinnedActions() {
+        return defaultPinnedActions;
     }
 
     public boolean isVaultEnabled() {

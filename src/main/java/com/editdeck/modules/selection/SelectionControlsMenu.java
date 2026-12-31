@@ -15,12 +15,17 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Selection Shape, Expand/Contract, Viewer & Bookmarks GUI (/ed sel).
+ * Selection Shape, Expand/Contract, Hollow/Outline/Center, Stack & Move, Viewer & Bookmarks GUI (/ed sel).
  */
 public class SelectionControlsMenu implements MenuView {
+
+    private static final Map<UUID, Integer> HOLLOW_THICKNESS = new ConcurrentHashMap<>();
 
     private final EditDeckPlugin plugin;
     private final Player player;
@@ -29,14 +34,14 @@ public class SelectionControlsMenu implements MenuView {
     public SelectionControlsMenu(EditDeckPlugin plugin, Player player) {
         this.plugin = plugin;
         this.player = player;
-        this.inventory = Bukkit.createInventory(new MenuHolder(this), 36,
+        this.inventory = Bukkit.createInventory(new MenuHolder(this), 45,
                 MessageUtil.color("&8&lEditDeck &7— &6Selection Controls"));
         render();
     }
 
     public void render() {
         ItemStack filler = MessageUtil.createItem(Material.GRAY_STAINED_GLASS_PANE, " ");
-        for (int i = 0; i < 36; i++) {
+        for (int i = 0; i < 45; i++) {
             inventory.setItem(i, filler);
         }
 
@@ -70,16 +75,58 @@ public class SelectionControlsMenu implements MenuView {
         inventory.setItem(22, MessageUtil.createItem(Material.FILLED_MAP, "&6&lSaved Regions / Bookmarks",
                 List.of("&7Save & reload named selections", "&7in &fregions.yml&7.")));
 
+        int thickness = HOLLOW_THICKNESS.getOrDefault(player.getUniqueId(), 1);
+        String activePalette = plugin.getPaletteManager().buildPatternString(player.getUniqueId());
+        String outlinePat = activePalette.isEmpty() ? "stone" : activePalette;
+        String centerPat = plugin.getPaletteManager().getActivePalette(player.getUniqueId()).values().stream()
+                .findFirst().map(e -> e.getMaterial().name().toLowerCase()).orElse("glowstone");
+
+        // Row 4: Selection utilities (Hollow, Outline, Center, Stack & Move)
+        inventory.setItem(29, MessageUtil.createItem(Material.GLASS, "&b&lHollow (//hollow) &7[" + thickness + "]",
+                List.of(
+                        "&7Hollows out your selection leaving",
+                        "&7a shell of thickness &f" + thickness + "&7.",
+                        "",
+                        "&aLeft-Click: &7Execute //hollow " + thickness,
+                        "&eRight-Click: &7Cycle thickness (1/2/3)"
+                )));
+
+        inventory.setItem(30, MessageUtil.createItem(Material.IRON_BARS, "&6&lOutline (//outline)",
+                List.of(
+                        "&7Outlines non-air blocks (or cuboid",
+                        "&7faces) with your active palette.",
+                        "&7Pattern: &b" + outlinePat,
+                        "",
+                        "&eClick to execute //outline"
+                )));
+
+        inventory.setItem(31, MessageUtil.createItem(Material.BEACON, "&e&lCenter (//center)",
+                List.of(
+                        "&7Places a block at the exact",
+                        "&7midpoint of your selection.",
+                        "&7Block: &b" + centerPat,
+                        "",
+                        "&eClick to execute //center"
+                )));
+
+        inventory.setItem(32, MessageUtil.createItem(Material.REPEATER, "&a&lStack & Move",
+                List.of(
+                        "&7Open the Stack & Move GUI",
+                        "&7for &f//stack &7and &f//move&7.",
+                        "",
+                        "&eClick to open"
+                )));
+
         if (plugin.getHookManager().getWorldGuardHook() != null) {
-            inventory.setItem(29, MessageUtil.createItem(Material.SHIELD, "&c&lCreate / Redefine WG Region",
+            inventory.setItem(38, MessageUtil.createItem(Material.SHIELD, "&c&lCreate / Redefine WG Region",
                     List.of("&7Creates or redefines a WorldGuard", "&7region from your selection.", "&eClick to enter region ID")));
         }
         if (plugin.getHookManager().getPlotSquaredHook() != null) {
-            inventory.setItem(30, MessageUtil.createItem(Material.GRASS_BLOCK, "&a&lSelect Current Plot",
+            inventory.setItem(39, MessageUtil.createItem(Material.GRASS_BLOCK, "&a&lSelect Current Plot",
                     List.of("&7Sets your WorldEdit selection", "&7to the PlotSquared plot you're in.", "&eClick to select")));
         }
 
-        inventory.setItem(27, MessageUtil.createItem(Material.ARROW, "&e&lBack to Hub"));
+        inventory.setItem(36, MessageUtil.createItem(Material.ARROW, "&e&lBack to Hub"));
     }
 
     @Override
@@ -142,8 +189,80 @@ public class SelectionControlsMenu implements MenuView {
                     render();
                 }
                 case 22 -> clicker.openInventory(new SavedRegionsMenu(plugin, clicker).getInventory());
-                case 27 -> clicker.openInventory(new HubMenu(plugin, clicker).getInventory());
                 case 29 -> {
+                    int current = HOLLOW_THICKNESS.getOrDefault(clicker.getUniqueId(), 1);
+                    if (event.isRightClick()) {
+                        int next = (current % 3) + 1;
+                        HOLLOW_THICKNESS.put(clicker.getUniqueId(), next);
+                        render();
+                        return;
+                    }
+                    Optional<Region> selOpt = plugin.getWorldEditHook().getSelection(clicker);
+                    if (selOpt.isEmpty()) {
+                        MessageUtil.send(clicker, prefix, "&cMake a WorldEdit selection first.");
+                        return;
+                    }
+                    if (!plugin.getHookManager().checkRegionAccess(clicker, selOpt.get())) return;
+                    var snaps = plugin.getHookManager().captureSnapshotsIfLogging(clicker, selOpt.get());
+                    int affected = plugin.getWorldEditHook().hollowSelection(clicker, current);
+                    plugin.getHookManager().logSnapshotDiffs(clicker, snaps);
+                    plugin.getEditHistoryManager().recordManualEdit(clicker, "//hollow " + current, affected);
+                    MessageUtil.send(clicker, prefix, "&aHollowed selection (thickness &f" + current + "&a, &f"
+                            + String.format("%,d", affected) + " &ablocks).");
+                    clicker.closeInventory();
+                }
+                case 30 -> {
+                    Optional<Region> selOpt = plugin.getWorldEditHook().getSelection(clicker);
+                    if (selOpt.isEmpty()) {
+                        MessageUtil.send(clicker, prefix, "&cMake a WorldEdit selection first.");
+                        return;
+                    }
+                    if (!plugin.getHookManager().checkRegionAccess(clicker, selOpt.get())) return;
+                    String activePalette = plugin.getPaletteManager().buildPatternString(clicker.getUniqueId());
+                    String outlinePat = activePalette.isEmpty() ? "stone" : activePalette;
+                    if (plugin.getSurvivalBuildService().isActiveFor(clicker)) {
+                        var req = plugin.getSurvivalBuildService().estimateShapeVolume(clicker, "faces", 1, 1, false);
+                        var blocks = plugin.getSurvivalBuildService().estimatePatternBlocks(outlinePat, req);
+                        if (!plugin.getSurvivalBuildService().checkAndCharge(clicker, blocks)) return;
+                    }
+                    var snaps = plugin.getHookManager().captureSnapshotsIfLogging(clicker, selOpt.get());
+                    int affected = plugin.getWorldEditHook().outlineSelection(clicker, outlinePat);
+                    plugin.getHookManager().logSnapshotDiffs(clicker, snaps);
+                    plugin.getEditHistoryManager().recordManualEdit(clicker, "//outline " + outlinePat, affected);
+                    MessageUtil.send(clicker, prefix, "&aOutlined selection with &f" + outlinePat + " &a(&f"
+                            + String.format("%,d", affected) + " &ablocks).");
+                    clicker.closeInventory();
+                }
+                case 31 -> {
+                    Optional<Region> selOpt = plugin.getWorldEditHook().getSelection(clicker);
+                    if (selOpt.isEmpty()) {
+                        MessageUtil.send(clicker, prefix, "&cMake a WorldEdit selection first.");
+                        return;
+                    }
+                    if (!plugin.getHookManager().checkRegionAccess(clicker, selOpt.get())) return;
+                    String centerPat = plugin.getPaletteManager().getActivePalette(clicker.getUniqueId()).values().stream()
+                            .findFirst().map(e -> e.getMaterial().name().toLowerCase()).orElse("glowstone");
+                    if (plugin.getSurvivalBuildService().isActiveFor(clicker)) {
+                        var blocks = plugin.getSurvivalBuildService().estimatePatternBlocks(centerPat, 1L);
+                        if (!plugin.getSurvivalBuildService().checkAndCharge(clicker, blocks)) return;
+                    }
+                    var snaps = plugin.getHookManager().captureSnapshotsIfLogging(clicker, selOpt.get());
+                    var pt = plugin.getWorldEditHook().centerSelection(clicker, centerPat);
+                    plugin.getHookManager().logSnapshotDiffs(clicker, snaps);
+                    plugin.getEditHistoryManager().recordManualEdit(clicker, "//center " + centerPat, 1);
+                    MessageUtil.send(clicker, prefix, "&aPlaced &f" + centerPat + " &aat center (&f"
+                            + pt.x() + ", " + pt.y() + ", " + pt.z() + "&a).");
+                    clicker.closeInventory();
+                }
+                case 32 -> {
+                    if (!clicker.hasPermission("editdeck.stack") && !clicker.hasPermission("editdeck.sel")) {
+                        MessageUtil.send(clicker, prefix, "&cYou lack permission &feditdeck.stack&c.");
+                        return;
+                    }
+                    clicker.openInventory(new StackMoveMenu(plugin, clicker).getInventory());
+                }
+                case 36 -> clicker.openInventory(new HubMenu(plugin, clicker).getInventory());
+                case 38 -> {
                     var wg = plugin.getHookManager().getWorldGuardHook();
                     if (wg == null) return;
                     if (!clicker.hasPermission("worldguard.region.define") && !clicker.hasPermission("editdeck.admin")) {
@@ -175,7 +294,7 @@ public class SelectionControlsMenu implements MenuView {
                                 clicker.openInventory(new SelectionControlsMenu(plugin, clicker).getInventory());
                             });
                 }
-                case 30 -> {
+                case 39 -> {
                     var ps = plugin.getHookManager().getPlotSquaredHook();
                     if (ps == null) return;
                     var boundsOpt = ps.getCurrentPlotBounds(clicker);

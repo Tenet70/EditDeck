@@ -70,6 +70,13 @@ public class SelectionViewerTask {
     }
 
     public boolean toggleSchematicPreview(Player player, String name, BlockVector3 dimensions, int durationSeconds) {
+        Location loc = player.getLocation();
+        return toggleSchematicPreview(player, name, dimensions,
+                loc.getBlockX(), loc.getBlockY(), loc.getBlockZ(), durationSeconds);
+    }
+
+    public boolean toggleSchematicPreview(Player player, String name, BlockVector3 dimensions,
+                                          int originX, int originY, int originZ, int durationSeconds) {
         UUID uuid = player.getUniqueId();
         SchematicBox existing = activeSchematicPreviews.get(uuid);
         if (existing != null && existing.name().equals(name)) {
@@ -81,9 +88,9 @@ public class SelectionViewerTask {
         activeSchematicPreviews.put(uuid, new SchematicBox(
                 name,
                 loc.getWorld().getUID(),
-                loc.getBlockX(),
-                loc.getBlockY(),
-                loc.getBlockZ(),
+                originX,
+                originY,
+                originZ,
                 dimensions.x(),
                 dimensions.y(),
                 dimensions.z(),

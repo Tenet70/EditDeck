@@ -30,6 +30,7 @@ public class EditDeckPlugin extends JavaPlugin {
     private VaultHook vaultHook;
     private PaletteManager paletteManager;
     private RegionManager regionManager;
+    private PlayerDataManager playerDataManager;
     private SchematicService schematicService;
     private SchematicMetaManager schematicMetaManager;
     private SurvivalBuildService survivalBuildService;
@@ -47,6 +48,7 @@ public class EditDeckPlugin extends JavaPlugin {
         this.vaultHook = new VaultHook();
         this.paletteManager = new PaletteManager(this);
         this.regionManager = new RegionManager(this);
+        this.playerDataManager = new PlayerDataManager(this);
         this.schematicService = new SchematicService(this);
         this.schematicMetaManager = new SchematicMetaManager(this);
         this.survivalBuildService = new SurvivalBuildService(this);
@@ -131,6 +133,7 @@ public class EditDeckPlugin extends JavaPlugin {
         configManager.reload();
         paletteManager.loadFile();
         regionManager.loadFile();
+        playerDataManager.loadFile();
         schematicMetaManager.reload();
         hookManager.init();
         vaultHook.setup();
@@ -158,6 +161,10 @@ public class EditDeckPlugin extends JavaPlugin {
 
     public RegionManager getRegionManager() {
         return regionManager;
+    }
+
+    public PlayerDataManager getPlayerDataManager() {
+        return playerDataManager;
     }
 
     public SchematicService getSchematicService() {

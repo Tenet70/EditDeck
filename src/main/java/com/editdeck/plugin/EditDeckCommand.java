@@ -6,6 +6,7 @@ import com.editdeck.modules.brush.BrushDesignerMenu;
 import com.editdeck.modules.clipboard.ClipboardMenu;
 import com.editdeck.modules.counter.BlockCounterMenu;
 import com.editdeck.modules.generator.GeneratorMenu;
+import com.editdeck.modules.generator.TerrainMenu;
 import com.editdeck.modules.gradient.GradientMenu;
 import com.editdeck.modules.history.HistoryMenu;
 import com.editdeck.modules.mask.MaskBuilderMenu;
@@ -13,6 +14,7 @@ import com.editdeck.modules.palette.PaletteBuilderMenu;
 import com.editdeck.modules.schematic.SchematicBrowserMenu;
 import com.editdeck.modules.selection.SavedRegionsMenu;
 import com.editdeck.modules.selection.SelectionControlsMenu;
+import com.editdeck.modules.selection.StackMoveMenu;
 import com.editdeck.util.MessageUtil;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
@@ -32,7 +34,7 @@ public class EditDeckCommand implements CommandExecutor, TabCompleter {
 
     private static final List<String> SUBCOMMANDS = List.of(
             "palette", "gradient", "mask", "schem", "history", "count", "viewer",
-            "brush", "clip", "biome", "sel", "regions", "gen", "reload"
+            "brush", "clip", "biome", "sel", "stack", "regions", "gen", "terrain", "reload"
     );
 
     private final EditDeckPlugin plugin;
@@ -128,6 +130,13 @@ public class EditDeckCommand implements CommandExecutor, TabCompleter {
                 if (!checkPerm(player, "editdeck.sel")) return true;
                 player.openInventory(new SelectionControlsMenu(plugin, player).getInventory());
             }
+            case "stack", "move" -> {
+                if (!player.hasPermission("editdeck.stack") && !player.hasPermission("editdeck.sel")) {
+                    MessageUtil.send(player, prefix, "&cYou lack permission &feditdeck.stack&c.");
+                    return true;
+                }
+                player.openInventory(new StackMoveMenu(plugin, player).getInventory());
+            }
             case "regions", "region" -> {
                 if (!checkPerm(player, "editdeck.sel")) return true;
                 player.openInventory(new SavedRegionsMenu(plugin, player).getInventory());
@@ -135,6 +144,10 @@ public class EditDeckCommand implements CommandExecutor, TabCompleter {
             case "gen", "generate" -> {
                 if (!checkPerm(player, "editdeck.gen")) return true;
                 player.openInventory(new GeneratorMenu(plugin, player).getInventory());
+            }
+            case "terrain", "nature" -> {
+                if (!checkPerm(player, "editdeck.gen")) return true;
+                player.openInventory(new TerrainMenu(plugin, player).getInventory());
             }
             case "gradient", "grad" -> {
                 if (!checkPerm(player, "editdeck.gradient")) return true;
@@ -145,7 +158,7 @@ public class EditDeckCommand implements CommandExecutor, TabCompleter {
                 player.openInventory(new MaskBuilderMenu(plugin, player).getInventory());
             }
             default -> MessageUtil.send(player, prefix,
-                    "&eUsage: &f/" + label + " [palette|gradient|mask|schem|history|count|viewer|brush|clip|biome|sel|regions|gen|reload]");
+                    "&eUsage: &f/" + label + " [palette|gradient|mask|schem|history|count|viewer|brush|clip|biome|sel|stack|regions|gen|terrain|reload]");
         }
         return true;
     }

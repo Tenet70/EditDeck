@@ -5,6 +5,7 @@ import com.editdeck.modules.brush.BrushDesignerMenu;
 import com.editdeck.modules.clipboard.ClipboardMenu;
 import com.editdeck.modules.counter.BlockCounterMenu;
 import com.editdeck.modules.generator.GeneratorMenu;
+import com.editdeck.modules.generator.TerrainMenu;
 import com.editdeck.modules.gradient.GradientMenu;
 import com.editdeck.modules.history.HistoryMenu;
 import com.editdeck.modules.mask.MaskBuilderMenu;
@@ -12,8 +13,10 @@ import com.editdeck.modules.palette.PaletteBuilderMenu;
 import com.editdeck.modules.schematic.SchematicBrowserMenu;
 import com.editdeck.modules.selection.SavedRegionsMenu;
 import com.editdeck.modules.selection.SelectionControlsMenu;
+import com.editdeck.modules.selection.StackMoveMenu;
 import com.editdeck.plugin.ConfigManager;
 import com.editdeck.plugin.EditDeckPlugin;
+import com.editdeck.plugin.PlayerDataManager;
 import com.editdeck.util.MessageUtil;
 import com.editdeck.util.WorldEditHook;
 import com.sk89q.worldedit.regions.Region;
@@ -36,6 +39,26 @@ import java.util.Optional;
  */
 public class HubMenu implements MenuView {
 
+    private static final int[] PIN_SLOTS = {28, 29, 30, 31, 32, 33, 34};
+
+    public record QuickActionMeta(Material material, String label, String description) {}
+
+    public static QuickActionMeta metaFor(String actionId) {
+        return switch (actionId) {
+            case "undo" -> new QuickActionMeta(Material.ORANGE_DYE, "&e//undo", "Undo your last WorldEdit edit.");
+            case "redo" -> new QuickActionMeta(Material.LIME_DYE, "&a//redo", "Redo your last undone edit.");
+            case "expand_vert" -> new QuickActionMeta(Material.BEDROCK, "&a//expand vert", "Expand selection minY to maxY.");
+            case "toggle_viewer" -> new QuickActionMeta(Material.ENDER_EYE, "&bToggle Viewer", "Toggle Selection Viewer particles.");
+            case "palette_set" -> new QuickActionMeta(Material.PAINTING, "&bPalette //set", "Apply active palette via //set.");
+            case "paste" -> new QuickActionMeta(Material.LIME_CONCRETE, "&a//paste", "Paste your clipboard at your location.");
+            case "stack_move" -> new QuickActionMeta(Material.REPEATER, "&6Stack & Move", "Open the Stack & Move GUI.");
+            case "terrain" -> new QuickActionMeta(Material.MOSS_BLOCK, "&2Terrain & Nature", "Open Smooth, Overlay, Naturalize & Flora.");
+            case "hollow" -> new QuickActionMeta(Material.GLASS, "&b//hollow 1", "Hollow out active selection (thickness 1).");
+            case "center" -> new QuickActionMeta(Material.BEACON, "&e//center", "Place center marker in selection.");
+            default -> new QuickActionMeta(Material.STONE, actionId, "Quick action");
+        };
+    }
+
     private final EditDeckPlugin plugin;
     private final Player player;
     private final Inventory inventory;
@@ -43,13 +66,13 @@ public class HubMenu implements MenuView {
     public HubMenu(EditDeckPlugin plugin, Player player) {
         this.plugin = plugin;
         this.player = player;
-        this.inventory = Bukkit.createInventory(new MenuHolder(this), 36, MessageUtil.color("&8&lEditDeck &7— &bHub"));
+        this.inventory = Bukkit.createInventory(new MenuHolder(this), 45, MessageUtil.color("&8&lEditDeck &7— &bHub"));
         render();
     }
 
     public void render() {
         ItemStack filler = MessageUtil.createItem(Material.GRAY_STAINED_GLASS_PANE, " ");
-        for (int i = 0; i < 36; i++) {
+        for (int i = 0; i < 45; i++) {
             inventory.setItem(i, filler);
         }
 
@@ -104,16 +127,73 @@ public class HubMenu implements MenuView {
         inventory.setItem(25, MessageUtil.createItem(Material.IRON_BARS, "&d&lMask Builder",
                 List.of("&7Visually build global (//gmask)", "&7and brush (//mask) filters.", "&eClick to open")));
 
-        // Bottom row: Website & YamlDeck bridge
+        // Row 4: Pinned Quick-Actions Row (slots 28..34)
+        renderPinnedRow();
+
+        // Bottom row (36..44): Customize Pins, FAWE-only controls, Website & YamlDeck bridge
+        inventory.setItem(36, MessageUtil.createItem(Material.NAME_TAG, "&e&lCustomize Pins",
+                List.of(
+                        "&7Pin or unpin your favorite",
+                        "&7quick actions in the row above.",
+                        "",
+                        "&eClick to open Pin Selector"
+                )));
+
+        if (plugin.getWorldEditHook().isFawePresent()) {
+            boolean fast = plugin.getWorldEditHook().isFastMode(player);
+            inventory.setItem(38, MessageUtil.createItem(
+                    fast ? Material.REDSTONE_TORCH : Material.LEVER,
+                    "&b&lFAWE //fast: " + (fast ? "&aON" : "&cOFF"),
+                    List.of(
+                            "&7Toggles FastAsyncWorldEdit's",
+                            "&7fast mode for your session.",
+                            "",
+                            "&eClick to toggle"
+                    )));
+
+            inventory.setItem(39, MessageUtil.createItem(Material.AMETHYST_SHARD, "&d&lFAWE Detected",
+                    List.of(
+                            "&7Provider: &aFastAsyncWorldEdit",
+                            "&7Async edits & fast mode active."
+                    )));
+        }
+
         String url = cfg.getWebsiteUrl();
         if (url != null && !url.isBlank()) {
-            inventory.setItem(31, MessageUtil.createItem(Material.NETHER_STAR, "&b&lEditDeck Suite",
+            inventory.setItem(40, MessageUtil.createItem(Material.NETHER_STAR, "&b&lEditDeck Suite",
                     List.of("&7Website: &b" + url, "&eClick to get clickable link in chat")));
         }
 
         if (Bukkit.getPluginManager().getPlugin("YamlDeck") != null && player.hasPermission("yamldeck.admin")) {
-            inventory.setItem(35, MessageUtil.createItem(Material.WRITABLE_BOOK, "&d&lEdit Config (YamlDeck)",
+            inventory.setItem(44, MessageUtil.createItem(Material.WRITABLE_BOOK, "&d&lEdit Config (YamlDeck)",
                     List.of("&7Open YamlDeck to edit", "&7plugin configs in-game.", "&eClick to open /yd")));
+        }
+    }
+
+    private void renderPinnedRow() {
+        List<String> pins = plugin.getPlayerDataManager().getPinnedActions(player.getUniqueId());
+        for (int i = 0; i < PIN_SLOTS.length; i++) {
+            int slot = PIN_SLOTS[i];
+            if (i < pins.size()) {
+                String actionId = pins.get(i);
+                QuickActionMeta meta = metaFor(actionId);
+                inventory.setItem(slot, MessageUtil.createItem(
+                        meta.material(),
+                        meta.label(),
+                        List.of(
+                                "&7" + meta.description(),
+                                "",
+                                "&aClick: &7Run quick action",
+                                "&cShift-Right-Click: &7Unpin"
+                        )
+                ));
+            } else {
+                inventory.setItem(slot, MessageUtil.createItem(
+                        Material.LIGHT_GRAY_STAINED_GLASS_PANE,
+                        "&7Empty Pin Slot",
+                        List.of("&7Use &fCustomize Pins &7below", "&7to add a quick action.")
+                ));
+            }
         }
     }
 
@@ -162,7 +242,26 @@ public class HubMenu implements MenuView {
         ConfigManager cfg = plugin.getConfigManager();
         String prefix = cfg.getPrefix();
 
-        switch (event.getSlot()) {
+        int slot = event.getSlot();
+        if (slot >= 28 && slot <= 34) {
+            int idx = slot - 28;
+            List<String> pins = plugin.getPlayerDataManager().getPinnedActions(clicker.getUniqueId());
+            if (idx < pins.size()) {
+                String actionId = pins.get(idx);
+                if (event.isShiftClick() && event.isRightClick()) {
+                    plugin.getPlayerDataManager().unpin(clicker.getUniqueId(), actionId);
+                    MessageUtil.send(clicker, prefix, "&eUnpinned &f" + actionId + "&e.");
+                    render();
+                } else {
+                    executePinnedAction(clicker, actionId);
+                }
+            } else {
+                clicker.openInventory(new PinSelectorMenu(plugin, clicker).getInventory());
+            }
+            return;
+        }
+
+        switch (slot) {
             case 10 -> {
                 if (!cfg.isPaletteEnabled()) {
                     MessageUtil.send(clicker, prefix, "&cPattern & Palette Builder is disabled in config.");
@@ -271,7 +370,16 @@ public class HubMenu implements MenuView {
                 }
                 clicker.openInventory(new MaskBuilderMenu(plugin, clicker).getInventory());
             }
-            case 31 -> {
+            case 36 -> clicker.openInventory(new PinSelectorMenu(plugin, clicker).getInventory());
+            case 38 -> {
+                if (!plugin.getWorldEditHook().isFawePresent()) return;
+                boolean next = plugin.getWorldEditHook().toggleFastMode(clicker);
+                MessageUtil.send(clicker, prefix, next
+                        ? "&aFAWE fast mode enabled (&f//fast&a)."
+                        : "&eFAWE fast mode disabled.");
+                render();
+            }
+            case 40 -> {
                 String url = cfg.getWebsiteUrl();
                 if (url != null && !url.isBlank()) {
                     Component msg = MessageUtil.color(prefix + "&7Visit: &b&n" + url)
@@ -281,7 +389,7 @@ public class HubMenu implements MenuView {
                     clicker.closeInventory();
                 }
             }
-            case 35 -> {
+            case 44 -> {
                 if (Bukkit.getPluginManager().getPlugin("YamlDeck") != null && clicker.hasPermission("yamldeck.admin")) {
                     clicker.closeInventory();
                     clicker.performCommand("yd");
@@ -289,6 +397,120 @@ public class HubMenu implements MenuView {
             }
             default -> {
             }
+        }
+    }
+
+    private void executePinnedAction(Player clicker, String actionId) {
+        String prefix = plugin.getConfigManager().getPrefix();
+        try {
+            switch (actionId) {
+                case "undo" -> {
+                    boolean ok = plugin.getWorldEditHook().undo(clicker);
+                    MessageUtil.send(clicker, prefix, ok ? "&aUndid last WorldEdit edit." : "&eNothing to undo.");
+                    renderSelectionInfo();
+                }
+                case "redo" -> {
+                    boolean ok = plugin.getWorldEditHook().redo(clicker);
+                    MessageUtil.send(clicker, prefix, ok ? "&aRedid WorldEdit edit." : "&eNothing to redo.");
+                    renderSelectionInfo();
+                }
+                case "expand_vert" -> {
+                    plugin.getWorldEditHook().expandSelectionVert(clicker);
+                    MessageUtil.send(clicker, prefix, "&aExpanded selection vertically.");
+                    renderSelectionInfo();
+                }
+                case "toggle_viewer" -> {
+                    boolean on = plugin.getSelectionViewerTask().toggleSelectionViewer(clicker);
+                    MessageUtil.send(clicker, prefix, on ? "&aSelection Viewer enabled." : "&eSelection Viewer disabled.");
+                    renderSelectionInfo();
+                }
+                case "palette_set" -> {
+                    String pattern = plugin.getPaletteManager().buildPatternString(clicker.getUniqueId());
+                    if (pattern.isEmpty()) {
+                        MessageUtil.send(clicker, prefix, "&cYour active palette is empty. Open Palette Builder first.");
+                        return;
+                    }
+                    Optional<Region> regionOpt = plugin.getWorldEditHook().getSelection(clicker);
+                    if (regionOpt.isPresent()) {
+                        if (!plugin.getHookManager().checkRegionAccess(clicker, regionOpt.get())) return;
+                        if (plugin.getSurvivalBuildService().isActiveFor(clicker)) {
+                            var req = plugin.getSurvivalBuildService().estimatePatternBlocks(pattern, regionOpt.get().getVolume());
+                            if (!plugin.getSurvivalBuildService().checkAndCharge(clicker, req)) return;
+                        }
+                    }
+                    var snaps = regionOpt.map(r -> plugin.getHookManager().captureSnapshotsIfLogging(clicker, r))
+                            .orElse(List.of());
+                    int affected = plugin.getWorldEditHook().applySetPattern(clicker, pattern);
+                    plugin.getHookManager().logSnapshotDiffs(clicker, snaps);
+                    plugin.getEditHistoryManager().recordManualEdit(clicker, "//set " + pattern, affected);
+                    MessageUtil.send(clicker, prefix, "&aApplied &f//set " + pattern + " &a(&f" + String.format("%,d", affected) + " &ablocks).");
+                    clicker.closeInventory();
+                }
+                case "paste" -> {
+                    var dims = plugin.getWorldEditHook().getClipboardDimensions(clicker);
+                    if (dims.isPresent()) {
+                        double maxR = Math.max(dims.get().x(), dims.get().z());
+                        if (!plugin.getHookManager().checkCenterAndRadiusAccess(clicker, maxR)) return;
+                    }
+                    if (plugin.getSurvivalBuildService().isActiveFor(clicker)) {
+                        var req = plugin.getSurvivalBuildService().countClipboardBlocks(clicker, false);
+                        if (!plugin.getSurvivalBuildService().checkAndCharge(clicker, req)) return;
+                    }
+                    plugin.getWorldEditHook().pasteClipboard(clicker, false, false);
+                    plugin.getEditHistoryManager().recordManualEdit(clicker, "//paste", 0);
+                    MessageUtil.send(clicker, prefix, "&aPasted clipboard at your location.");
+                    clicker.closeInventory();
+                }
+                case "stack_move" -> {
+                    if (!clicker.hasPermission("editdeck.stack") && !clicker.hasPermission("editdeck.sel")) {
+                        MessageUtil.send(clicker, prefix, "&cYou lack permission &feditdeck.stack&c.");
+                        return;
+                    }
+                    clicker.openInventory(new StackMoveMenu(plugin, clicker).getInventory());
+                }
+                case "terrain" -> {
+                    if (!clicker.hasPermission("editdeck.gen")) {
+                        MessageUtil.send(clicker, prefix, "&cYou lack permission &feditdeck.gen&c.");
+                        return;
+                    }
+                    clicker.openInventory(new TerrainMenu(plugin, clicker).getInventory());
+                }
+                case "hollow" -> {
+                    Optional<Region> regionOpt = plugin.getWorldEditHook().getSelection(clicker);
+                    if (regionOpt.isEmpty()) {
+                        MessageUtil.send(clicker, prefix, "&cMake a WorldEdit selection first.");
+                        return;
+                    }
+                    if (!plugin.getHookManager().checkRegionAccess(clicker, regionOpt.get())) return;
+                    var snaps = plugin.getHookManager().captureSnapshotsIfLogging(clicker, regionOpt.get());
+                    int affected = plugin.getWorldEditHook().hollowSelection(clicker, 1);
+                    plugin.getHookManager().logSnapshotDiffs(clicker, snaps);
+                    plugin.getEditHistoryManager().recordManualEdit(clicker, "//hollow 1", affected);
+                    MessageUtil.send(clicker, prefix, "&aHollowed selection (&f" + String.format("%,d", affected) + " &ablocks).");
+                    clicker.closeInventory();
+                }
+                case "center" -> {
+                    Optional<Region> regionOpt = plugin.getWorldEditHook().getSelection(clicker);
+                    if (regionOpt.isEmpty()) {
+                        MessageUtil.send(clicker, prefix, "&cMake a WorldEdit selection first.");
+                        return;
+                    }
+                    if (!plugin.getHookManager().checkRegionAccess(clicker, regionOpt.get())) return;
+                    String centerPat = plugin.getPaletteManager().getActivePalette(clicker.getUniqueId()).values().stream()
+                            .findFirst().map(e -> e.getMaterial().name().toLowerCase()).orElse("glowstone");
+                    var snaps = plugin.getHookManager().captureSnapshotsIfLogging(clicker, regionOpt.get());
+                    var pt = plugin.getWorldEditHook().centerSelection(clicker, centerPat);
+                    plugin.getHookManager().logSnapshotDiffs(clicker, snaps);
+                    plugin.getEditHistoryManager().recordManualEdit(clicker, "//center " + centerPat, 1);
+                    MessageUtil.send(clicker, prefix, "&aPlaced &f" + centerPat + " &aat center (&f"
+                            + pt.x() + ", " + pt.y() + ", " + pt.z() + "&a).");
+                    clicker.closeInventory();
+                }
+                default -> {
+                }
+            }
+        } catch (Exception e) {
+            MessageUtil.send(clicker, prefix, "&cQuick action failed: &f" + e.getMessage());
         }
     }
 }

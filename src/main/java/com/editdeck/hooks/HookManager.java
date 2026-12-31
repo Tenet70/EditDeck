@@ -42,27 +42,49 @@ public class HookManager {
         List<String> active = new ArrayList<>();
 
         if (cfg.isHookWorldGuardEnabled() && pm.isPluginEnabled("WorldGuard")) {
-            this.worldGuardHook = new WorldGuardHook();
-            active.add("WorldGuard");
+            try {
+                this.worldGuardHook = new WorldGuardHook();
+                active.add("WorldGuard");
+            } catch (Throwable t) {
+                plugin.getLogger().warning("Could not hook into WorldGuard: " + t.getMessage());
+            }
         }
         if (cfg.isHookPlotSquaredEnabled() && pm.isPluginEnabled("PlotSquared")) {
-            this.plotSquaredHook = new PlotSquaredHook();
-            active.add("PlotSquared");
+            try {
+                this.plotSquaredHook = new PlotSquaredHook();
+                active.add("PlotSquared");
+            } catch (Throwable t) {
+                plugin.getLogger().warning("Could not hook into PlotSquared: " + t.getMessage());
+            }
         }
         if (cfg.isHookCoreProtectEnabled() && pm.isPluginEnabled("CoreProtect")) {
-            CoreProtectHook cp = new CoreProtectHook();
-            if (cp.isAvailable()) {
-                this.coreProtectHook = cp;
-                active.add("CoreProtect");
+            try {
+                CoreProtectHook cp = new CoreProtectHook();
+                if (cp.isAvailable()) {
+                    this.coreProtectHook = cp;
+                    active.add("CoreProtect");
+                } else {
+                    plugin.getLogger().info("CoreProtect detected but API is unavailable/disabled; skipping hook.");
+                }
+            } catch (Throwable t) {
+                plugin.getLogger().warning("Could not hook into CoreProtect: " + t.getMessage());
             }
         }
         if (cfg.isHookGriefPreventionEnabled() && pm.isPluginEnabled("GriefPrevention")) {
-            this.griefPreventionHook = new GriefPreventionHook();
-            active.add("GriefPrevention");
+            try {
+                this.griefPreventionHook = new GriefPreventionHook();
+                active.add("GriefPrevention");
+            } catch (Throwable t) {
+                plugin.getLogger().warning("Could not hook into GriefPrevention: " + t.getMessage());
+            }
         }
         if (cfg.isHookPlaceholderApiEnabled() && pm.isPluginEnabled("PlaceholderAPI")) {
-            this.placeholderAPIHook = new PlaceholderAPIHook(plugin);
-            active.add("PlaceholderAPI");
+            try {
+                this.placeholderAPIHook = new PlaceholderAPIHook(plugin);
+                active.add("PlaceholderAPI");
+            } catch (Throwable t) {
+                plugin.getLogger().warning("Could not hook into PlaceholderAPI: " + t.getMessage());
+            }
         }
 
         plugin.getLogger().info("Active hooks: " + (active.isEmpty() ? "None" : String.join(", ", active)));

@@ -74,6 +74,14 @@ public class GeneratorMenu implements MenuView {
         inventory.setItem(24, MessageUtil.createItem(Material.PAINTING, "&6&lPattern: &f" + pattern,
                 List.of("&aLeft-Click: &7Custom pattern in chat", "&eRight-Click: &7Reset to Palette / stone")));
 
+        inventory.setItem(26, MessageUtil.createItem(Material.MOSS_BLOCK, "&2&lTerrain & Nature",
+                List.of(
+                        "&7Open Smooth, Overlay,",
+                        "&7Naturalize & Flora tools.",
+                        "",
+                        "&eClick to open"
+                )));
+
         inventory.setItem(27, MessageUtil.createItem(Material.ARROW, "&e&lBack to Hub"));
     }
 
@@ -126,6 +134,7 @@ public class GeneratorMenu implements MenuView {
                             });
                 }
             }
+            case 26 -> clicker.openInventory(new TerrainMenu(plugin, clicker).getInventory());
             case 27 -> clicker.openInventory(new HubMenu(plugin, clicker).getInventory());
             default -> {
             }

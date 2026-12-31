@@ -35,6 +35,20 @@ import com.sk89q.worldedit.session.ClipboardHolder;
 import com.sk89q.worldedit.world.biome.BiomeType;
 import com.sk89q.worldedit.world.block.BlockTypes;
 import com.sk89q.worldedit.world.item.ItemType;
+import com.sk89q.worldedit.function.mask.ExistingBlockMask;
+import com.sk89q.worldedit.function.mask.Mask;
+import com.sk89q.worldedit.function.mask.Masks;
+import com.sk89q.worldedit.function.generator.FloraGenerator;
+import com.sk89q.worldedit.function.operation.ForwardExtentCopy;
+import com.sk89q.worldedit.function.operation.Operations;
+import com.sk89q.worldedit.function.visitor.RegionVisitor;
+import com.sk89q.worldedit.math.convolution.GaussianKernel;
+import com.sk89q.worldedit.math.convolution.HeightMap;
+import com.sk89q.worldedit.math.convolution.HeightMapFilter;
+import com.sk89q.worldedit.regions.CuboidRegion;
+import com.sk89q.worldedit.world.block.BaseBlock;
+import com.sk89q.worldedit.world.block.BlockState;
+import java.util.concurrent.ThreadLocalRandom;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -331,11 +345,20 @@ public class WorldEditHook {
     }
 
     public void pasteClipboard(Player player, boolean ignoreAir) throws Exception {
+        pasteClipboard(player, ignoreAir, false);
+    }
+
+    public void pasteClipboard(Player player, boolean ignoreAir, boolean useOrigin) throws Exception {
         com.sk89q.worldedit.entity.Player wePlayer = adaptPlayer(player);
         LocalSession session = WorldEdit.getInstance().getSessionManager().get(wePlayer);
         ClipboardHolder holder = session.getClipboard();
-        Location loc = player.getLocation();
-        BlockVector3 to = BlockVector3.at(loc.getBlockX(), loc.getBlockY(), loc.getBlockZ());
+        BlockVector3 to;
+        if (useOrigin) {
+            to = holder.getClipboard().getOrigin();
+        } else {
+            Location loc = player.getLocation();
+            to = BlockVector3.at(loc.getBlockX(), loc.getBlockY(), loc.getBlockZ());
+        }
 
         try (EditSession editSession = WorldEdit.getInstance().newEditSession(wePlayer)) {
             Operations.complete(holder.createPaste(editSession)
@@ -344,6 +367,202 @@ public class WorldEditHook {
                     .build());
             session.remember(editSession);
         }
+    }
+
+    public Optional<BlockVector3> getClipboardOrigin(Player player) {
+        try {
+            ClipboardHolder holder = getSession(player).getClipboard();
+            return Optional.ofNullable(holder.getClipboard().getOrigin());
+        } catch (Exception e) {
+            return Optional.empty();
+        }
+    }
+
+    public boolean isFastMode(Player player) {
+        try {
+            return getSession(player).hasFastMode();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public boolean toggleFastMode(Player player) {
+        LocalSession session = getSession(player);
+        boolean next = !session.hasFastMode();
+        session.setFastMode(next);
+        return next;
+    }
+
+    public int stackRegion(Player player, int count, String direction, boolean ignoreAir) throws Exception {
+        com.sk89q.worldedit.entity.Player wePlayer = adaptPlayer(player);
+        LocalSession session = WorldEdit.getInstance().getSessionManager().get(wePlayer);
+        Region region = session.getSelection(wePlayer.getWorld());
+        BlockVector3 dir = directionVector(player, direction);
+
+        int affected;
+        try (EditSession editSession = WorldEdit.getInstance().newEditSession(wePlayer)) {
+            affected = editSession.stackCuboidRegion(region, dir, count, !ignoreAir, false,
+                    ignoreAir ? new ExistingBlockMask(editSession) : null);
+            session.remember(editSession);
+        }
+        return affected;
+    }
+
+    public int moveRegion(Player player, int distance, String direction, boolean ignoreAir) throws Exception {
+        com.sk89q.worldedit.entity.Player wePlayer = adaptPlayer(player);
+        LocalSession session = WorldEdit.getInstance().getSessionManager().get(wePlayer);
+        Region region = session.getSelection(wePlayer.getWorld());
+        BlockVector3 dir = directionVector(player, direction);
+
+        int affected;
+        try (EditSession editSession = WorldEdit.getInstance().newEditSession(wePlayer)) {
+            affected = editSession.moveRegion(region, dir, distance, !ignoreAir, false,
+                    ignoreAir ? new ExistingBlockMask(editSession) : null, null);
+            session.remember(editSession);
+        }
+        return affected;
+    }
+
+    public int smoothSelection(Player player, int iterations) throws Exception {
+        com.sk89q.worldedit.entity.Player wePlayer = adaptPlayer(player);
+        LocalSession session = WorldEdit.getInstance().getSessionManager().get(wePlayer);
+        Region region = session.getSelection(wePlayer.getWorld());
+
+        int affected;
+        try (EditSession editSession = WorldEdit.getInstance().newEditSession(wePlayer)) {
+            HeightMap heightMap = new HeightMap(editSession, region, Masks.alwaysTrue());
+            HeightMapFilter filter = new HeightMapFilter(new GaussianKernel(5, 1.0));
+            affected = heightMap.applyFilter(filter, Math.max(1, Math.min(5, iterations)));
+            session.remember(editSession);
+        }
+        return affected;
+    }
+
+    public int overlaySelection(Player player, String patternInput) throws Exception {
+        com.sk89q.worldedit.entity.Player wePlayer = adaptPlayer(player);
+        LocalSession session = WorldEdit.getInstance().getSessionManager().get(wePlayer);
+        Region region = session.getSelection(wePlayer.getWorld());
+        ParserContext ctx = createParserContext(wePlayer, session);
+        Pattern pattern = WorldEdit.getInstance().getPatternFactory().parseFromInput(patternInput, ctx);
+
+        int affected;
+        try (EditSession editSession = WorldEdit.getInstance().newEditSession(wePlayer)) {
+            affected = editSession.overlayCuboidBlocks(region, pattern);
+            session.remember(editSession);
+        }
+        return affected;
+    }
+
+    public int naturalizeSelection(Player player) throws Exception {
+        com.sk89q.worldedit.entity.Player wePlayer = adaptPlayer(player);
+        LocalSession session = WorldEdit.getInstance().getSessionManager().get(wePlayer);
+        Region region = session.getSelection(wePlayer.getWorld());
+
+        int affected;
+        try (EditSession editSession = WorldEdit.getInstance().newEditSession(wePlayer)) {
+            affected = editSession.naturalizeCuboidBlocks(region);
+            session.remember(editSession);
+        }
+        return affected;
+    }
+
+    public int floraSelection(Player player, double density) throws Exception {
+        com.sk89q.worldedit.entity.Player wePlayer = adaptPlayer(player);
+        LocalSession session = WorldEdit.getInstance().getSessionManager().get(wePlayer);
+        Region region = session.getSelection(wePlayer.getWorld());
+
+        int affected = 0;
+        double clamped = Math.max(0.01, Math.min(1.0, density));
+        ThreadLocalRandom rng = ThreadLocalRandom.current();
+        try (EditSession editSession = WorldEdit.getInstance().newEditSession(wePlayer)) {
+            FloraGenerator flora = new FloraGenerator(editSession);
+            for (BlockVector3 vec : region) {
+                if (rng.nextDouble() <= clamped && flora.apply(vec)) {
+                    affected++;
+                }
+            }
+            session.remember(editSession);
+        }
+        return affected;
+    }
+
+    public int hollowSelection(Player player, int thickness) throws Exception {
+        com.sk89q.worldedit.entity.Player wePlayer = adaptPlayer(player);
+        LocalSession session = WorldEdit.getInstance().getSessionManager().get(wePlayer);
+        Region region = session.getSelection(wePlayer.getWorld());
+        BaseBlock air = BlockTypes.AIR.getDefaultState().toBaseBlock();
+
+        int affected;
+        try (EditSession editSession = WorldEdit.getInstance().newEditSession(wePlayer)) {
+            affected = editSession.hollowOutRegion(region, Math.max(1, Math.min(3, thickness)), air);
+            session.remember(editSession);
+        }
+        return affected;
+    }
+
+    public int outlineSelection(Player player, String patternInput) throws Exception {
+        com.sk89q.worldedit.entity.Player wePlayer = adaptPlayer(player);
+        LocalSession session = WorldEdit.getInstance().getSessionManager().get(wePlayer);
+        Region region = session.getSelection(wePlayer.getWorld());
+        ParserContext ctx = createParserContext(wePlayer, session);
+        Pattern pattern = WorldEdit.getInstance().getPatternFactory().parseFromInput(patternInput, ctx);
+
+        int affected = 0;
+        try (EditSession editSession = WorldEdit.getInstance().newEditSession(wePlayer)) {
+            java.util.List<BlockVector3> targets = new java.util.ArrayList<>();
+            for (BlockVector3 vec : region) {
+                if (!editSession.getBlock(vec).getBlockType().getMaterial().isAir()) {
+                    continue;
+                }
+                if (hasNonAirNeighbor(editSession, vec, region)) {
+                    targets.add(vec);
+                }
+            }
+            if (targets.isEmpty()) {
+                affected = editSession.makeFaces(region, pattern);
+            } else {
+                for (BlockVector3 vec : targets) {
+                    if (editSession.setBlock(vec, pattern.applyBlock(vec))) {
+                        affected++;
+                    }
+                }
+            }
+            session.remember(editSession);
+        }
+        return affected;
+    }
+
+    private boolean hasNonAirNeighbor(EditSession editSession, BlockVector3 vec, Region region) {
+        int[][] offsets = {{1,0,0},{-1,0,0},{0,1,0},{0,-1,0},{0,0,1},{0,0,-1}};
+        for (int[] o : offsets) {
+            BlockVector3 n = vec.add(o[0], o[1], o[2]);
+            if (region.contains(n) && !editSession.getBlock(n).getBlockType().getMaterial().isAir()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public BlockVector3 centerSelection(Player player, String patternInput) throws Exception {
+        com.sk89q.worldedit.entity.Player wePlayer = adaptPlayer(player);
+        LocalSession session = WorldEdit.getInstance().getSessionManager().get(wePlayer);
+        Region region = session.getSelection(wePlayer.getWorld());
+        ParserContext ctx = createParserContext(wePlayer, session);
+        Pattern pattern = WorldEdit.getInstance().getPatternFactory().parseFromInput(patternInput, ctx);
+
+        BlockVector3 min = region.getMinimumPoint();
+        BlockVector3 max = region.getMaximumPoint();
+        BlockVector3 center = BlockVector3.at(
+                (min.x() + max.x()) / 2,
+                (min.y() + max.y()) / 2,
+                (min.z() + max.z()) / 2
+        );
+
+        try (EditSession editSession = WorldEdit.getInstance().newEditSession(wePlayer)) {
+            editSession.setBlock(center, pattern.applyBlock(center));
+            session.remember(editSession);
+        }
+        return center;
     }
 
     public Optional<BlockVector3> getClipboardDimensions(Player player) {

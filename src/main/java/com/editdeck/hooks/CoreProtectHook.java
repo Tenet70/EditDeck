@@ -17,15 +17,19 @@ public class CoreProtectHook {
     private final CoreProtectAPI api;
 
     public CoreProtectHook() {
-        Plugin plugin = Bukkit.getPluginManager().getPlugin("CoreProtect");
-        if (plugin instanceof CoreProtect cp) {
-            CoreProtectAPI candidate = cp.getAPI();
-            if (candidate != null && candidate.isEnabled() && candidate.APIVersion() >= 9) {
-                this.api = candidate;
-                return;
+        CoreProtectAPI found = null;
+        try {
+            Plugin plugin = Bukkit.getPluginManager().getPlugin("CoreProtect");
+            if (plugin != null && plugin.isEnabled() && plugin instanceof CoreProtect cp) {
+                CoreProtectAPI candidate = cp.getAPI();
+                if (candidate != null && candidate.isEnabled() && candidate.APIVersion() >= 9) {
+                    found = candidate;
+                }
             }
+        } catch (Throwable ignored) {
+            // CoreProtect may be disabled or incompatible on newer server versions (e.g. 26.4)
         }
-        this.api = null;
+        this.api = found;
     }
 
     public boolean isAvailable() {

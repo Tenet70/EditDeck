@@ -27,6 +27,7 @@ public class PaletteManager {
 
     private final Map<UUID, Map<Integer, PaletteEntry>> activePalettes = new ConcurrentHashMap<>();
     private final Map<UUID, Material> replaceTargets = new ConcurrentHashMap<>();
+    private final Map<UUID, Boolean> preserveStates = new ConcurrentHashMap<>();
 
     public PaletteManager(EditDeckPlugin plugin) {
         this.plugin = plugin;
@@ -38,12 +39,53 @@ public class PaletteManager {
         if (!palettesFile.exists()) {
             try {
                 plugin.getDataFolder().mkdirs();
-                palettesFile.createNewFile();
-            } catch (IOException e) {
+                if (plugin.getResource("palettes.yml") != null) {
+                    plugin.saveResource("palettes.yml", false);
+                } else {
+                    palettesFile.createNewFile();
+                }
+            } catch (Exception e) {
                 plugin.getLogger().warning("Could not create palettes.yml: " + e.getMessage());
             }
         }
         palettesConfig = YamlConfiguration.loadConfiguration(palettesFile);
+        seedDefaultPresetsIfMissing();
+    }
+
+    private void seedDefaultPresetsIfMissing() {
+        ConfigurationSection presets = palettesConfig.getConfigurationSection("presets");
+        if (presets != null && !presets.getKeys(false).isEmpty()) {
+            return;
+        }
+        boolean changed = false;
+        changed |= ensurePreset("stone_weathering", List.of(
+                "0:STONE:40", "1:COBBLESTONE:30", "2:ANDESITE:20", "3:CRACKED_STONE_BRICKS:10"
+        ), "40%stone,30%cobblestone,20%andesite,10%cracked_stone_bricks");
+        changed |= ensurePreset("deepslate_fade", List.of(
+                "0:DEEPSLATE:35", "1:COBBLED_DEEPSLATE:30", "2:TUFF:20", "3:BASALT:15"
+        ), "35%deepslate,30%cobbled_deepslate,20%tuff,15%basalt");
+        changed |= ensurePreset("mossy_ruin", List.of(
+                "0:MOSSY_COBBLESTONE:35", "1:MOSSY_STONE_BRICKS:30", "2:MOSS_BLOCK:20", "3:CRACKED_STONE_BRICKS:15"
+        ), "35%mossy_cobblestone,30%mossy_stone_bricks,20%moss_block,15%cracked_stone_bricks");
+        changed |= ensurePreset("desert_sand", List.of(
+                "0:SAND:35", "1:SANDSTONE:30", "2:SMOOTH_SANDSTONE:20", "3:CUT_SANDSTONE:15"
+        ), "35%sand,30%sandstone,20%smooth_sandstone,15%cut_sandstone");
+        changed |= ensurePreset("forest_floor", List.of(
+                "0:GRASS_BLOCK:40", "1:MOSS_BLOCK:25", "2:COARSE_DIRT:20", "3:PODZOL:15"
+        ), "40%grass_block,25%moss_block,20%coarse_dirt,15%podzol");
+        if (changed) {
+            saveFile();
+        }
+    }
+
+    private boolean ensurePreset(String id, List<String> entries, String pattern) {
+        String basePath = "presets." + id;
+        if (palettesConfig.isConfigurationSection(basePath)) {
+            return false;
+        }
+        palettesConfig.set(basePath + ".entries", entries);
+        palettesConfig.set(basePath + ".pattern", pattern);
+        return true;
     }
 
     private void saveFile() {
@@ -70,14 +112,34 @@ public class PaletteManager {
         }
     }
 
+    public boolean isPreserveBlockStates(UUID playerId) {
+        return preserveStates.getOrDefault(playerId, false);
+    }
+
+    public boolean togglePreserveBlockStates(UUID playerId) {
+        boolean next = !isPreserveBlockStates(playerId);
+        preserveStates.put(playerId, next);
+        return next;
+    }
+
     public String buildPatternString(UUID playerId) {
+        return buildPatternString(playerId, false);
+    }
+
+    public String buildPatternString(UUID playerId, boolean preserveState) {
         Map<Integer, PaletteEntry> entries = getActivePalette(playerId);
         if (entries.isEmpty()) {
             return "";
         }
         return entries.values().stream()
-                .map(PaletteEntry::toWorldEditToken)
+                .map(entry -> preserveState
+                        ? entry.getWeight() + "%^" + entry.getMaterial().name().toLowerCase()
+                        : entry.toWorldEditToken())
                 .collect(Collectors.joining(","));
+    }
+
+    public Map<String, SavedPalette> getStarterPresets() {
+        return readPaletteSection("presets");
     }
 
     public void savePalette(UUID playerId, String name) {
@@ -99,7 +161,11 @@ public class PaletteManager {
     }
 
     public Map<String, SavedPalette> getSavedPalettes(UUID playerId) {
-        ConfigurationSection section = palettesConfig.getConfigurationSection("players." + playerId);
+        return readPaletteSection("players." + playerId);
+    }
+
+    private Map<String, SavedPalette> readPaletteSection(String path) {
+        ConfigurationSection section = palettesConfig.getConfigurationSection(path);
         if (section == null) {
             return Collections.emptyMap();
         }

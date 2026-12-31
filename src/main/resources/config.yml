@@ -18,6 +18,21 @@ banner:
 selection-viewer:
   auto-enable-on-join: true
 
+# Stack & Move GUI (//stack & //move)
+stack:
+  # Maximum repeat count / distance allowed in the Stack & Move GUI
+  max-distance: 50
+
+# Default Pinned Quick-Actions shown in the Hub (up to 7 slots)
+# Supported: undo, redo, expand_vert, toggle_viewer, palette_set, paste, stack_move, terrain, hollow, center
+pinned-actions:
+  defaults:
+    - undo
+    - expand_vert
+    - toggle_viewer
+    - palette_set
+    - paste
+
 # Enable or disable individual modules
 modules:
   palette-builder: true

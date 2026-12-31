@@ -14,12 +14,17 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Clipboard & Transform Controls GUI (/ed clip).
  */
 public class ClipboardMenu implements MenuView {
+
+    private static final Map<UUID, Boolean> USE_ORIGIN = new ConcurrentHashMap<>();
 
     private final EditDeckPlugin plugin;
     private final Player player;
@@ -61,13 +66,27 @@ public class ClipboardMenu implements MenuView {
         inventory.setItem(21, MessageUtil.createItem(Material.BLUE_BANNER, "&b&lFlip Z (North/South)",
                 List.of("&7Mirrors clipboard along Z axis.")));
 
-        inventory.setItem(23, MessageUtil.createItem(Material.ENDER_EYE, "&d&lToggle Clipboard Preview",
-                List.of("&7Shows particle bounding box", "&7for your current clipboard here.", "&7Size: &f" + dimsText)));
+        boolean useOrigin = USE_ORIGIN.getOrDefault(player.getUniqueId(), false);
+        inventory.setItem(22, MessageUtil.createItem(
+                useOrigin ? Material.LODESTONE : Material.PLAYER_HEAD,
+                "&6&lAnchor: " + (useOrigin ? "&aOriginal Origin (-o)" : "&bRelative (Player)"),
+                List.of(
+                        "&7Switch between pasting at your",
+                        "&7current location or at the",
+                        "&7clipboard's saved origin (&f-o&7).",
+                        "",
+                        "&eClick to toggle anchor mode"
+                )));
 
-        inventory.setItem(24, MessageUtil.createItem(Material.LIME_CONCRETE, "&a&lPaste (//paste)",
-                List.of("&7Pastes clipboard at your location.")));
-        inventory.setItem(25, MessageUtil.createItem(Material.GREEN_CONCRETE, "&a&lPaste No-Air (//paste -a)",
-                List.of("&7Pastes clipboard ignoring air blocks.")));
+        inventory.setItem(23, MessageUtil.createItem(Material.ENDER_EYE, "&d&lToggle Clipboard Preview",
+                List.of("&7Shows particle bounding box", "&7Mode: &f" + (useOrigin ? "Original Origin (-o)" : "Player Location"), "&7Size: &f" + dimsText)));
+
+        inventory.setItem(24, MessageUtil.createItem(Material.LIME_CONCRETE,
+                "&a&lPaste (//paste" + (useOrigin ? " -o" : "") + ")",
+                List.of(useOrigin ? "&7Pastes clipboard at its original origin." : "&7Pastes clipboard at your location.")));
+        inventory.setItem(25, MessageUtil.createItem(Material.GREEN_CONCRETE,
+                "&a&lPaste No-Air (//paste -a" + (useOrigin ? " -o" : "") + ")",
+                List.of(useOrigin ? "&7Pastes at original origin, ignoring air." : "&7Pastes at your location, ignoring air.")));
 
         inventory.setItem(27, MessageUtil.createItem(Material.ARROW, "&e&lBack to Hub"));
     }
@@ -125,20 +144,45 @@ public class ClipboardMenu implements MenuView {
                     plugin.getWorldEditHook().flipClipboard(clicker, "z");
                     MessageUtil.send(clicker, prefix, "&aFlipped clipboard along &fZ&a.");
                 }
+                case 22 -> {
+                    boolean next = !USE_ORIGIN.getOrDefault(clicker.getUniqueId(), false);
+                    USE_ORIGIN.put(clicker.getUniqueId(), next);
+                    MessageUtil.send(clicker, prefix, next
+                            ? "&aClipboard anchor set to &fOriginal Origin (-o)&a."
+                            : "&bClipboard anchor set to &fRelative (Player Location)&b.");
+                    render();
+                }
                 case 23 -> {
                     Optional<BlockVector3> dims = plugin.getWorldEditHook().getClipboardDimensions(clicker);
                     if (dims.isEmpty()) {
                         MessageUtil.send(clicker, prefix, "&cYour clipboard is empty.");
                         return;
                     }
-                    boolean enabled = plugin.getSelectionViewerTask().toggleSchematicPreview(
-                            clicker, "__clipboard__", dims.get(), plugin.getConfigManager().getPreviewDurationSeconds()
-                    );
+                    boolean useOrigin = USE_ORIGIN.getOrDefault(clicker.getUniqueId(), false);
+                    boolean enabled;
+                    if (useOrigin) {
+                        Optional<BlockVector3> originOpt = plugin.getWorldEditHook().getClipboardOrigin(clicker);
+                        if (originOpt.isPresent()) {
+                            BlockVector3 o = originOpt.get();
+                            enabled = plugin.getSelectionViewerTask().toggleSchematicPreview(
+                                    clicker, "__clipboard__", dims.get(), o.x(), o.y(), o.z(),
+                                    plugin.getConfigManager().getPreviewDurationSeconds());
+                        } else {
+                            enabled = plugin.getSelectionViewerTask().toggleSchematicPreview(
+                                    clicker, "__clipboard__", dims.get(),
+                                    plugin.getConfigManager().getPreviewDurationSeconds());
+                        }
+                    } else {
+                        enabled = plugin.getSelectionViewerTask().toggleSchematicPreview(
+                                clicker, "__clipboard__", dims.get(),
+                                plugin.getConfigManager().getPreviewDurationSeconds());
+                    }
                     MessageUtil.send(clicker, prefix, enabled
-                            ? "&aClipboard particle preview enabled."
+                            ? "&aClipboard particle preview enabled (" + (useOrigin ? "original origin" : "relative") + ")."
                             : "&eClipboard particle preview disabled.");
                 }
                 case 24 -> {
+                    boolean useOrigin = USE_ORIGIN.getOrDefault(clicker.getUniqueId(), false);
                     Optional<BlockVector3> dims = plugin.getWorldEditHook().getClipboardDimensions(clicker);
                     if (dims.isPresent()) {
                         double maxR = Math.max(dims.get().x(), dims.get().z());
@@ -152,12 +196,14 @@ public class ClipboardMenu implements MenuView {
                             return;
                         }
                     }
-                    plugin.getWorldEditHook().pasteClipboard(clicker, false);
-                    plugin.getEditHistoryManager().recordManualEdit(clicker, "//paste", 0);
-                    MessageUtil.send(clicker, prefix, "&aPasted clipboard at your location.");
+                    plugin.getWorldEditHook().pasteClipboard(clicker, false, useOrigin);
+                    String cmdLabel = "//paste" + (useOrigin ? " -o" : "");
+                    plugin.getEditHistoryManager().recordManualEdit(clicker, cmdLabel, 0);
+                    MessageUtil.send(clicker, prefix, "&aExecuted &f" + cmdLabel + "&a.");
                     clicker.closeInventory();
                 }
                 case 25 -> {
+                    boolean useOrigin = USE_ORIGIN.getOrDefault(clicker.getUniqueId(), false);
                     Optional<BlockVector3> dims = plugin.getWorldEditHook().getClipboardDimensions(clicker);
                     if (dims.isPresent()) {
                         double maxR = Math.max(dims.get().x(), dims.get().z());
@@ -171,9 +217,10 @@ public class ClipboardMenu implements MenuView {
                             return;
                         }
                     }
-                    plugin.getWorldEditHook().pasteClipboard(clicker, true);
-                    plugin.getEditHistoryManager().recordManualEdit(clicker, "//paste -a", 0);
-                    MessageUtil.send(clicker, prefix, "&aPasted clipboard (ignoring air) at your location.");
+                    plugin.getWorldEditHook().pasteClipboard(clicker, true, useOrigin);
+                    String cmdLabel = "//paste -a" + (useOrigin ? " -o" : "");
+                    plugin.getEditHistoryManager().recordManualEdit(clicker, cmdLabel, 0);
+                    MessageUtil.send(clicker, prefix, "&aExecuted &f" + cmdLabel + "&a.");
                     clicker.closeInventory();
                 }
                 case 27 -> clicker.openInventory(new HubMenu(plugin, clicker).getInventory());

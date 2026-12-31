@@ -11,7 +11,7 @@ commands:
   editdeck:
     description: Opens the EditDeck Hub GUI or runs a module subcommand.
     aliases: [ed, wegui]
-    usage: /<command> [palette|gradient|mask|schem|history|count|viewer|brush|clip|biome|sel|regions|gen|reload]
+    usage: /<command> [palette|gradient|mask|schem|history|count|viewer|brush|clip|biome|sel|stack|regions|gen|terrain|reload]
     permission: editdeck.use
 
 permissions:
@@ -44,6 +44,9 @@ permissions:
     default: true
   editdeck.sel:
     description: Allows using Selection Controls & Saved Regions.
+    default: true
+  editdeck.stack:
+    description: Allows using the Stack & Move GUI (//stack & //move).
     default: true
   editdeck.gen:
     description: Allows using Quick Generators.

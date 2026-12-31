@@ -76,13 +76,31 @@ public class PaletteBuilderMenu implements MenuView {
                 )
         ));
 
+        // Slot 38: Preserve Block States (^) toggle
+        boolean preserveStates = plugin.getPaletteManager().isPreserveBlockStates(player.getUniqueId());
+        inventory.setItem(38, MessageUtil.createItem(
+                preserveStates ? Material.LIME_DYE : Material.GRAY_DYE,
+                "&b&lPreserve Block States: " + (preserveStates ? "&aON" : "&cOFF"),
+                List.of(
+                        "&7When ON, &f//replace &7uses WorldEdit's",
+                        "&f^ &7state-preserving syntax so stairs,",
+                        "&7slabs, logs, fences & waterlogged",
+                        "&7blocks keep their properties.",
+                        "",
+                        "&7Status: " + (preserveStates ? "&aEnabled (^)" : "&cDisabled"),
+                        "&eClick to toggle"
+                )
+        ));
+
         // Slot 40: Live WorldEdit pattern preview
         String pattern = plugin.getPaletteManager().buildPatternString(player.getUniqueId());
+        String replacePreview = plugin.getPaletteManager().buildPatternString(player.getUniqueId(), preserveStates);
         inventory.setItem(40, MessageUtil.createItem(
                 Material.PAPER,
                 "&b&lGenerated Pattern",
                 List.of(
                         pattern.isEmpty() ? "&c(Drop blocks into slots above)" : "&f" + pattern,
+                        preserveStates && !replacePreview.isEmpty() ? "&7Replace: &b" + replacePreview : "&7State preserve: &cOFF",
                         "",
                         "&7Drop blocks from your inventory",
                         "&7into any empty slot in rows 1-3."
@@ -197,6 +215,13 @@ public class PaletteBuilderMenu implements MenuView {
                     render();
                 }
             }
+            case 38 -> {
+                boolean next = plugin.getPaletteManager().togglePreserveBlockStates(clicker.getUniqueId());
+                MessageUtil.send(clicker, prefix, next
+                        ? "&aPreserve Block States enabled (&f^ &asyntax for //replace)."
+                        : "&ePreserve Block States disabled.");
+                render();
+            }
             case 45 -> clicker.openInventory(new HubMenu(plugin, clicker).getInventory());
             case 46 -> {
                 entries.clear();
@@ -269,7 +294,8 @@ public class PaletteBuilderMenu implements MenuView {
 
     private void applyReplace(Player clicker) {
         String prefix = plugin.getConfigManager().getPrefix();
-        String pattern = plugin.getPaletteManager().buildPatternString(clicker.getUniqueId());
+        boolean preserve = plugin.getPaletteManager().isPreserveBlockStates(clicker.getUniqueId());
+        String pattern = plugin.getPaletteManager().buildPatternString(clicker.getUniqueId(), preserve);
         if (pattern.isEmpty()) {
             MessageUtil.send(clicker, prefix, "&cAdd at least one block to the palette first.");
             return;
