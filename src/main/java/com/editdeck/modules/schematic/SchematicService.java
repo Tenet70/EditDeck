@@ -135,4 +135,26 @@ public class SchematicService {
             }
         });
     }
+
+    public void startGhostPreviewAsync(Player player, SchematicInfo info) {
+        String prefix = plugin.getConfigManager().getPrefix();
+        MessageUtil.send(player, prefix, "&7Loading ghost preview for &f" + info.relativePath() + "&7...");
+        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+            try {
+                Clipboard clipboard = plugin.getWorldEditHook().readClipboard(info.file());
+                Bukkit.getScheduler().runTask(plugin, () -> {
+                    if (!player.isOnline()) {
+                        return;
+                    }
+                    plugin.getGhostPreviewManager().startPreview(player, info.file().getName(), clipboard);
+                });
+            } catch (Exception e) {
+                Bukkit.getScheduler().runTask(plugin, () -> {
+                    if (player.isOnline()) {
+                        MessageUtil.send(player, prefix, "&cFailed to load ghost preview: &f" + e.getMessage());
+                    }
+                });
+            }
+        });
+    }
 }

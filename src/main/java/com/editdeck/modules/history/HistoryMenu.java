@@ -1,5 +1,6 @@
 package com.editdeck.modules.history;
 
+import com.editdeck.gui.GuiTheme;
 import com.editdeck.gui.HubMenu;
 import com.editdeck.gui.MenuHolder;
 import com.editdeck.gui.MenuView;
@@ -37,7 +38,7 @@ public class HistoryMenu implements MenuView {
         this.plugin = plugin;
         this.player = player;
         this.inventory = Bukkit.createInventory(new MenuHolder(this), 36,
-                MessageUtil.color("&8&lEditDeck &7— &dEdit History"));
+                GuiTheme.title("Edit History"));
         render();
     }
 
@@ -67,12 +68,13 @@ public class HistoryMenu implements MenuView {
             ));
         }
 
-        ItemStack filler = MessageUtil.createItem(Material.GRAY_STAINED_GLASS_PANE, " ");
+        ItemStack filler = GuiTheme.borderPane();
         for (int i = 27; i < 36; i++) {
             inventory.setItem(i, filler);
         }
 
-        inventory.setItem(27, MessageUtil.createItem(Material.ARROW, "&e&lBack to Hub"));
+        inventory.setItem(27, GuiTheme.backItem("Hub"));
+        inventory.setItem(31, GuiTheme.closeItem());
 
         inventory.setItem(30, MessageUtil.createItem(Material.RED_CONCRETE, "&c&lStep Undo",
                 List.of("&7Triggers WorldEdit &f//undo&7.")));
@@ -104,6 +106,10 @@ public class HistoryMenu implements MenuView {
 
         if (slot == 27) {
             clicker.openInventory(new HubMenu(plugin, clicker).getInventory());
+            return;
+        }
+        if (slot == 31) {
+            clicker.closeInventory();
             return;
         }
         if (slot == 30) {

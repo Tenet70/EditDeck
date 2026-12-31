@@ -33,6 +33,11 @@ public class ConfigManager {
     private int previewDurationSeconds;
     private String customSchematicsDir;
 
+    private boolean ghostPreviewEnabled;
+    private int ghostMaxBlocks;
+    private int ghostTeleportDuration;
+    private int ghostFollowDistance;
+
     private int maxHistoryEntries;
     private long maxScanVolume;
     private int maxStackDistance;
@@ -86,6 +91,11 @@ public class ConfigManager {
         this.previewIntervalTicks = Math.max(5, cfg.getInt("schematics.preview-interval-ticks", 10));
         this.previewDurationSeconds = Math.max(5, cfg.getInt("schematics.preview-duration-seconds", 60));
         this.customSchematicsDir = cfg.getString("schematics.custom-directory", "");
+
+        this.ghostPreviewEnabled = cfg.getBoolean("ghost-preview.enabled", true);
+        this.ghostMaxBlocks = Math.max(100, cfg.getInt("ghost-preview.max-blocks", 1500));
+        this.ghostTeleportDuration = Math.max(0, Math.min(10, cfg.getInt("ghost-preview.teleport-duration-ticks", 2)));
+        this.ghostFollowDistance = Math.max(2, Math.min(32, cfg.getInt("ghost-preview.follow-distance", 6)));
 
         this.maxHistoryEntries = Math.max(1, cfg.getInt("history.max-entries-per-player", 20));
         this.maxScanVolume = Math.max(1000L, cfg.getLong("counter.max-scan-volume", 5_000_000L));
@@ -185,6 +195,22 @@ public class ConfigManager {
 
     public String getCustomSchematicsDir() {
         return customSchematicsDir;
+    }
+
+    public boolean isGhostPreviewEnabled() {
+        return ghostPreviewEnabled;
+    }
+
+    public int getGhostMaxBlocks() {
+        return ghostMaxBlocks;
+    }
+
+    public int getGhostTeleportDuration() {
+        return ghostTeleportDuration;
+    }
+
+    public int getGhostFollowDistance() {
+        return ghostFollowDistance;
     }
 
     public int getMaxHistoryEntries() {

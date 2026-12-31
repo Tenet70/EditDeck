@@ -6,6 +6,7 @@ import com.editdeck.modules.history.EditHistoryManager;
 import com.editdeck.modules.history.WorldEditHistoryListener;
 import com.editdeck.modules.palette.ChatInputListener;
 import com.editdeck.modules.palette.PaletteManager;
+import com.editdeck.modules.preview.GhostPreviewManager;
 import com.editdeck.modules.schematic.SchematicMetaManager;
 import com.editdeck.modules.schematic.SchematicService;
 import com.editdeck.modules.selection.RegionManager;
@@ -38,6 +39,7 @@ public class EditDeckPlugin extends JavaPlugin {
     private UpdateChecker updateChecker;
     private EditHistoryManager editHistoryManager;
     private SelectionViewerTask selectionViewerTask;
+    private GhostPreviewManager ghostPreviewManager;
     private ChatInputListener chatInputListener;
     private WorldEditHistoryListener worldEditHistoryListener;
 
@@ -57,6 +59,7 @@ public class EditDeckPlugin extends JavaPlugin {
         this.updateChecker = new UpdateChecker(this);
         this.editHistoryManager = new EditHistoryManager(this);
         this.selectionViewerTask = new SelectionViewerTask(this, worldEditHook);
+        this.ghostPreviewManager = new GhostPreviewManager(this);
         this.chatInputListener = new ChatInputListener(this);
         this.worldEditHistoryListener = new WorldEditHistoryListener(this);
 
@@ -77,8 +80,9 @@ public class EditDeckPlugin extends JavaPlugin {
             cmd.setTabCompleter(executor);
         }
 
-        // Start particle preview / selection viewer task and warm schematic cache
+        // Start particle preview / selection viewer task & ghost preview task, warm schematic cache
         selectionViewerTask.start(configManager.getPreviewIntervalTicks());
+        ghostPreviewManager.startTask();
         if (configManager.isSchematicEnabled()) {
             schematicService.refreshAsync(null);
         }
@@ -121,6 +125,10 @@ public class EditDeckPlugin extends JavaPlugin {
         if (selectionViewerTask != null) {
             selectionViewerTask.stop();
         }
+        if (ghostPreviewManager != null) {
+            ghostPreviewManager.stopTask();
+            ghostPreviewManager.clearAll();
+        }
         if (worldEditHistoryListener != null) {
             try {
                 WorldEdit.getInstance().getEventBus().unregister(worldEditHistoryListener);
@@ -138,6 +146,10 @@ public class EditDeckPlugin extends JavaPlugin {
         hookManager.init();
         vaultHook.setup();
         selectionViewerTask.start(configManager.getPreviewIntervalTicks());
+        if (ghostPreviewManager != null) {
+            ghostPreviewManager.clearAll();
+            ghostPreviewManager.startTask();
+        }
         if (configManager.isSchematicEnabled()) {
             schematicService.refreshAsync(null);
         }
@@ -189,6 +201,10 @@ public class EditDeckPlugin extends JavaPlugin {
 
     public SelectionViewerTask getSelectionViewerTask() {
         return selectionViewerTask;
+    }
+
+    public GhostPreviewManager getGhostPreviewManager() {
+        return ghostPreviewManager;
     }
 
     public ChatInputListener getChatInputListener() {

@@ -11,6 +11,8 @@ import com.editdeck.modules.gradient.GradientMenu;
 import com.editdeck.modules.history.HistoryMenu;
 import com.editdeck.modules.mask.MaskBuilderMenu;
 import com.editdeck.modules.palette.PaletteBuilderMenu;
+import com.editdeck.modules.preview.GhostControlMenu;
+import com.editdeck.modules.preview.GhostPreviewManager;
 import com.editdeck.modules.schematic.SchematicBrowserMenu;
 import com.editdeck.modules.selection.SavedRegionsMenu;
 import com.editdeck.modules.selection.SelectionControlsMenu;
@@ -33,7 +35,7 @@ import java.util.Locale;
 public class EditDeckCommand implements CommandExecutor, TabCompleter {
 
     private static final List<String> SUBCOMMANDS = List.of(
-            "palette", "gradient", "mask", "schem", "history", "count", "viewer",
+            "palette", "gradient", "mask", "schem", "preview", "history", "count", "viewer",
             "brush", "clip", "biome", "sel", "stack", "regions", "gen", "terrain", "reload"
     );
 
@@ -91,6 +93,53 @@ public class EditDeckCommand implements CommandExecutor, TabCompleter {
                 }
                 if (!checkPerm(player, "editdeck.schem")) return true;
                 player.openInventory(new SchematicBrowserMenu(plugin, player, 0).getInventory());
+            }
+            case "preview", "ghost" -> {
+                if (!player.hasPermission("editdeck.schem") && !player.hasPermission("editdeck.clip")) {
+                    MessageUtil.send(player, prefix, "&cYou lack permission &feditdeck.schem &cor &feditdeck.clip&c.");
+                    return true;
+                }
+                GhostPreviewManager mgr = plugin.getGhostPreviewManager();
+                if (args.length == 1) {
+                    player.openInventory(new GhostControlMenu(plugin, player).getInventory());
+                    return true;
+                }
+                String action = args[1].toLowerCase(Locale.ROOT);
+                switch (action) {
+                    case "cancel", "clear", "stop", "off" -> {
+                        mgr.clearPreview(player.getUniqueId());
+                        MessageUtil.send(player, prefix, "&eGhost preview cancelled.");
+                    }
+                    case "paste", "confirm" -> mgr.confirmPaste(player);
+                    case "lock", "follow", "toggle" -> {
+                        if (!mgr.hasActivePreview(player.getUniqueId())) {
+                            MessageUtil.send(player, prefix, "&eNo active ghost preview.");
+                            return true;
+                        }
+                        boolean locked = mgr.toggleLock(player);
+                        MessageUtil.send(player, prefix, locked ? "&6Ghost preview LOCKED." : "&aGhost preview set to FOLLOW.");
+                    }
+                    case "rotate" -> mgr.rotate90(player);
+                    case "flip" -> {
+                        String axis = args.length >= 3 ? args[2] : "x";
+                        mgr.flip(player, axis);
+                    }
+                    case "nudge" -> {
+                        if (args.length < 3) {
+                            MessageUtil.send(player, prefix, "&eUsage: &f/ed preview nudge <n|s|e|w|up|down> [amount]");
+                            return true;
+                        }
+                        int amt = 1;
+                        if (args.length >= 4) {
+                            try {
+                                amt = Math.max(1, Math.min(32, Integer.parseInt(args[3])));
+                            } catch (NumberFormatException ignored) {
+                            }
+                        }
+                        mgr.nudge(player, args[2], amt);
+                    }
+                    default -> player.openInventory(new GhostControlMenu(plugin, player).getInventory());
+                }
             }
             case "history", "undo" -> {
                 if (!cfg.isHistoryEnabled()) {
@@ -158,7 +207,7 @@ public class EditDeckCommand implements CommandExecutor, TabCompleter {
                 player.openInventory(new MaskBuilderMenu(plugin, player).getInventory());
             }
             default -> MessageUtil.send(player, prefix,
-                    "&eUsage: &f/" + label + " [palette|gradient|mask|schem|history|count|viewer|brush|clip|biome|sel|stack|regions|gen|terrain|reload]");
+                    "&eUsage: &f/" + label + " [palette|gradient|mask|schem|preview|history|count|viewer|brush|clip|biome|sel|stack|regions|gen|terrain|reload]");
         }
         return true;
     }

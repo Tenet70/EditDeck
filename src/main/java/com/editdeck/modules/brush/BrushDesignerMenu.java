@@ -1,5 +1,6 @@
 package com.editdeck.modules.brush;
 
+import com.editdeck.gui.GuiTheme;
 import com.editdeck.gui.HubMenu;
 import com.editdeck.gui.MenuHolder;
 import com.editdeck.gui.MenuView;
@@ -33,7 +34,7 @@ public class BrushDesignerMenu implements MenuView {
         this.plugin = plugin;
         this.player = player;
         this.inventory = Bukkit.createInventory(new MenuHolder(this), 36,
-                MessageUtil.color("&8&lEditDeck &7— &3Brush Designer"));
+                GuiTheme.title("Brush Designer"));
         render();
     }
 
@@ -42,10 +43,7 @@ public class BrushDesignerMenu implements MenuView {
     }
 
     public void render() {
-        ItemStack filler = MessageUtil.createItem(Material.GRAY_STAINED_GLASS_PANE, " ");
-        for (int i = 0; i < 36; i++) {
-            inventory.setItem(i, filler);
-        }
+        GuiTheme.frameInventory(inventory);
 
         BrushState st = state();
         String activePalette = plugin.getPaletteManager().buildPatternString(player.getUniqueId());

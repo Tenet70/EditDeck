@@ -1,5 +1,6 @@
 package com.editdeck.modules.generator;
 
+import com.editdeck.gui.GuiTheme;
 import com.editdeck.gui.HubMenu;
 import com.editdeck.gui.MenuHolder;
 import com.editdeck.gui.MenuView;
@@ -35,7 +36,7 @@ public class TerrainMenu implements MenuView {
         this.plugin = plugin;
         this.player = player;
         this.inventory = Bukkit.createInventory(new MenuHolder(this), 36,
-                MessageUtil.color("&8&lEditDeck &7— &2Terrain & Nature"));
+                GuiTheme.title("Terrain & Nature"));
         render();
     }
 
@@ -44,10 +45,7 @@ public class TerrainMenu implements MenuView {
     }
 
     public void render() {
-        ItemStack filler = MessageUtil.createItem(Material.GRAY_STAINED_GLASS_PANE, " ");
-        for (int i = 0; i < 36; i++) {
-            inventory.setItem(i, filler);
-        }
+        GuiTheme.frameInventory(inventory);
 
         State st = state();
         String activePalette = plugin.getPaletteManager().buildPatternString(player.getUniqueId());
@@ -103,8 +101,8 @@ public class TerrainMenu implements MenuView {
                         "&eRight-Click: &7Previous density"
                 )));
 
-        inventory.setItem(27, MessageUtil.createItem(Material.ARROW, "&e&lBack to Quick Generators"));
-        inventory.setItem(31, MessageUtil.createItem(Material.NETHER_STAR, "&b&lBack to Hub"));
+        inventory.setItem(27, GuiTheme.backItem("Quick Generators"));
+        inventory.setItem(31, GuiTheme.closeItem());
     }
 
     @Override
@@ -143,7 +141,7 @@ public class TerrainMenu implements MenuView {
                 render();
             }
             case 27 -> clicker.openInventory(new GeneratorMenu(plugin, clicker).getInventory());
-            case 31 -> clicker.openInventory(new HubMenu(plugin, clicker).getInventory());
+            case 31 -> clicker.closeInventory();
             default -> {
             }
         }

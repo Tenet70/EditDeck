@@ -48,6 +48,16 @@ schematics:
   # Leave empty to use WorldEdit's configured schematics directory
   custom-directory: ""
 
+# Live BlockDisplay Ghost Schematic Preview (zero-NMS, per-player)
+ghost-preview:
+  enabled: true
+  # Maximum culled BlockDisplay entities before falling back to bounding-box particles
+  max-blocks: 1500
+  # Smoothing duration (ticks) when moving ghost preview in Follow/Nudge mode
+  teleport-duration-ticks: 2
+  # Distance in front of the player where the ghost anchors in Follow mode
+  follow-distance: 6
+
 # Edit History Inspector settings
 history:
   max-entries-per-player: 20

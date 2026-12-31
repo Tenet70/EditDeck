@@ -1,5 +1,6 @@
 package com.editdeck.modules.schematic;
 
+import com.editdeck.gui.GuiTheme;
 import com.editdeck.gui.HubMenu;
 import com.editdeck.gui.MenuHolder;
 import com.editdeck.gui.MenuView;
@@ -62,7 +63,7 @@ public class SchematicBrowserMenu implements MenuView {
         this.player = player;
         this.page = Math.max(0, page);
         this.inventory = Bukkit.createInventory(new MenuHolder(this), 54,
-                MessageUtil.color("&8&lEditDeck &7— &eSchematics"));
+                GuiTheme.title("Schematics"));
         render();
     }
 
@@ -124,10 +125,10 @@ public class SchematicBrowserMenu implements MenuView {
                 lore.add("&cMetadata unavailable");
             }
             lore.add("");
-            lore.add("&aLeft-Click: &7Load into WorldEdit clipboard");
-            lore.add("&eRight-Click: &7Toggle particle preview here");
-            lore.add("&6Shift-Left: &7Toggle Favorite ★");
-            lore.add("&dShift-Right: &7Assign / Clear Tag");
+            lore.add("&e▸ Left-Click &7to load into clipboard");
+            lore.add("&e▸ Right-Click &7for Live Ghost Preview");
+            lore.add("&6▸ Shift-Left &7to toggle Favorite ★");
+            lore.add("&d▸ Shift-Right &7to assign / clear Tag");
 
             Material icon = info.relativePath().contains("/") ? Material.FILLED_MAP : Material.PAPER;
             String title = (fav ? "&6★ " : "&e&l") + info.file().getName();
@@ -143,12 +144,13 @@ public class SchematicBrowserMenu implements MenuView {
             inventory.setItem(i, item);
         }
 
-        ItemStack filler = MessageUtil.createItem(Material.GRAY_STAINED_GLASS_PANE, " ");
+        ItemStack filler = GuiTheme.borderPane();
         for (int i = 45; i < 54; i++) {
             inventory.setItem(i, filler);
         }
 
-        inventory.setItem(45, MessageUtil.createItem(Material.ARROW, "&e&lBack to Hub"));
+        inventory.setItem(45, GuiTheme.backItem("Hub"));
+        inventory.setItem(53, GuiTheme.closeItem());
 
         inventory.setItem(46, MessageUtil.createItem(Material.COMPASS,
                 "&b&lSearch by Chat",
@@ -208,6 +210,10 @@ public class SchematicBrowserMenu implements MenuView {
 
         if (slot == 45) {
             clicker.openInventory(new HubMenu(plugin, clicker).getInventory());
+            return;
+        }
+        if (slot == 53) {
+            clicker.closeInventory();
             return;
         }
         if (slot == 46) {
@@ -292,19 +298,8 @@ public class SchematicBrowserMenu implements MenuView {
                 return;
             }
             if (event.isRightClick()) {
-                if (chosen.volume() <= 0) {
-                    MessageUtil.send(clicker, prefix, "&cCannot preview schematic without valid dimensions.");
-                    return;
-                }
-                boolean enabled = plugin.getSelectionViewerTask().toggleSchematicPreview(
-                        clicker,
-                        chosen.relativePath(),
-                        chosen.dimensionsVector(),
-                        plugin.getConfigManager().getPreviewDurationSeconds()
-                );
-                MessageUtil.send(clicker, prefix, enabled
-                        ? "&aParticle bounding-box preview enabled for &f" + chosen.file().getName() + "&a."
-                        : "&eParticle preview disabled.");
+                plugin.getSchematicService().startGhostPreviewAsync(clicker, chosen);
+                clicker.closeInventory();
             } else {
                 plugin.getSchematicService().loadIntoClipboardAsync(clicker, chosen);
                 clicker.closeInventory();

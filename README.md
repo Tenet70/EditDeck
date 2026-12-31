@@ -4,6 +4,8 @@ A lightweight, production-ready **Paper / Spigot 1.21+** plugin (Java 21) provid
 
 Website: [https://www.kmbk.ca](https://www.kmbk.ca)
 
+![EditDeck Hub & Live Ghost Preview](docs/editdeck-tree-preview.gif)
+
 ## Modules
 
 1. **Pattern & Palette Builder (`/ed palette`)** — Drop blocks from your inventory into a 27-slot grid, adjust weights (`+5%` / `-5%`), save/load per-player palettes (`palettes.yml`), and apply `//set` or `//replace` with WorldEdit undo support.

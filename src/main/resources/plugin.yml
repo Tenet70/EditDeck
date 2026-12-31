@@ -11,7 +11,7 @@ commands:
   editdeck:
     description: Opens the EditDeck Hub GUI or runs a module subcommand.
     aliases: [ed, wegui]
-    usage: /<command> [palette|gradient|mask|schem|history|count|viewer|brush|clip|biome|sel|stack|regions|gen|terrain|reload]
+    usage: /<command> [palette|gradient|mask|schem|preview|history|count|viewer|brush|clip|biome|sel|stack|regions|gen|terrain|reload]
     permission: editdeck.use
 
 permissions:

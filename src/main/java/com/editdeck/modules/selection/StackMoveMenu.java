@@ -1,5 +1,6 @@
 package com.editdeck.modules.selection;
 
+import com.editdeck.gui.GuiTheme;
 import com.editdeck.gui.HubMenu;
 import com.editdeck.gui.MenuHolder;
 import com.editdeck.gui.MenuView;
@@ -35,7 +36,7 @@ public class StackMoveMenu implements MenuView {
         this.plugin = plugin;
         this.player = player;
         this.inventory = Bukkit.createInventory(new MenuHolder(this), 36,
-                MessageUtil.color("&8&lEditDeck &7— &6Stack & Move"));
+                GuiTheme.title("Stack & Move"));
         render();
     }
 
@@ -44,10 +45,7 @@ public class StackMoveMenu implements MenuView {
     }
 
     public void render() {
-        ItemStack filler = MessageUtil.createItem(Material.GRAY_STAINED_GLASS_PANE, " ");
-        for (int i = 0; i < 36; i++) {
-            inventory.setItem(i, filler);
-        }
+        GuiTheme.frameInventory(inventory);
 
         State st = state();
         int max = plugin.getConfigManager().getMaxStackDistance();
@@ -104,9 +102,9 @@ public class StackMoveMenu implements MenuView {
                         "&eClick to run //move"
                 )));
 
-        // Back buttons
-        inventory.setItem(27, MessageUtil.createItem(Material.ARROW, "&e&lBack to Selection Controls"));
-        inventory.setItem(31, MessageUtil.createItem(Material.NETHER_STAR, "&b&lBack to Hub"));
+        // Back / Close footer
+        inventory.setItem(27, GuiTheme.backItem("Selection Controls"));
+        inventory.setItem(31, GuiTheme.closeItem());
     }
 
     @Override
@@ -145,7 +143,7 @@ public class StackMoveMenu implements MenuView {
             case 24 -> executeStack(clicker, st, dir);
             case 25 -> executeMove(clicker, st, dir);
             case 27 -> clicker.openInventory(new SelectionControlsMenu(plugin, clicker).getInventory());
-            case 31 -> clicker.openInventory(new HubMenu(plugin, clicker).getInventory());
+            case 31 -> clicker.closeInventory();
             default -> {
             }
         }

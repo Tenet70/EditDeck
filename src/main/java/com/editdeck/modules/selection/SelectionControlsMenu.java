@@ -1,5 +1,6 @@
 package com.editdeck.modules.selection;
 
+import com.editdeck.gui.GuiTheme;
 import com.editdeck.gui.HubMenu;
 import com.editdeck.gui.MenuHolder;
 import com.editdeck.gui.MenuView;
@@ -35,15 +36,12 @@ public class SelectionControlsMenu implements MenuView {
         this.plugin = plugin;
         this.player = player;
         this.inventory = Bukkit.createInventory(new MenuHolder(this), 45,
-                MessageUtil.color("&8&lEditDeck &7— &6Selection Controls"));
+                GuiTheme.title("Selection Controls"));
         render();
     }
 
     public void render() {
-        ItemStack filler = MessageUtil.createItem(Material.GRAY_STAINED_GLASS_PANE, " ");
-        for (int i = 0; i < 45; i++) {
-            inventory.setItem(i, filler);
-        }
+        GuiTheme.frameInventory(inventory);
 
         Optional<Region> regionOpt = plugin.getWorldEditHook().getSelection(player);
         String bounds = regionOpt.map(WorldEditHook::formatBounds).orElse("No active selection");
@@ -126,7 +124,8 @@ public class SelectionControlsMenu implements MenuView {
                     List.of("&7Sets your WorldEdit selection", "&7to the PlotSquared plot you're in.", "&eClick to select")));
         }
 
-        inventory.setItem(36, MessageUtil.createItem(Material.ARROW, "&e&lBack to Hub"));
+        inventory.setItem(36, GuiTheme.backItem("Hub"));
+        inventory.setItem(40, GuiTheme.closeItem());
     }
 
     @Override
@@ -262,6 +261,7 @@ public class SelectionControlsMenu implements MenuView {
                     clicker.openInventory(new StackMoveMenu(plugin, clicker).getInventory());
                 }
                 case 36 -> clicker.openInventory(new HubMenu(plugin, clicker).getInventory());
+                case 40 -> clicker.closeInventory();
                 case 38 -> {
                     var wg = plugin.getHookManager().getWorldGuardHook();
                     if (wg == null) return;

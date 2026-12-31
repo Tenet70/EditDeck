@@ -25,15 +25,12 @@ public class PinSelectorMenu implements MenuView {
         this.plugin = plugin;
         this.player = player;
         this.inventory = Bukkit.createInventory(new MenuHolder(this), 36,
-                MessageUtil.color("&8&lEditDeck &7— &eCustomize Pins"));
+                GuiTheme.title("Customize Pins"));
         render();
     }
 
     public void render() {
-        ItemStack filler = MessageUtil.createItem(Material.GRAY_STAINED_GLASS_PANE, " ");
-        for (int i = 0; i < 36; i++) {
-            inventory.setItem(i, filler);
-        }
+        GuiTheme.frameInventory(inventory);
 
         List<String> pinned = plugin.getPlayerDataManager().getPinnedActions(player.getUniqueId());
         int[] slots = {10, 11, 12, 13, 14, 15, 16, 19, 20, 21};

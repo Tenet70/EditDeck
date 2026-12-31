@@ -1,5 +1,6 @@
 package com.editdeck.modules.gradient;
 
+import com.editdeck.gui.GuiTheme;
 import com.editdeck.gui.HubMenu;
 import com.editdeck.gui.MenuHolder;
 import com.editdeck.gui.MenuView;
@@ -93,7 +94,7 @@ public class GradientMenu implements MenuView {
         this.plugin = plugin;
         this.player = player;
         this.inventory = Bukkit.createInventory(new MenuHolder(this), 36,
-                MessageUtil.color("&8&lEditDeck &7— &bGradient Generator"));
+                GuiTheme.title("Gradient Generator"));
         render();
     }
 
@@ -102,10 +103,7 @@ public class GradientMenu implements MenuView {
     }
 
     public void render() {
-        ItemStack filler = MessageUtil.createItem(Material.GRAY_STAINED_GLASS_PANE, " ");
-        for (int i = 0; i < 36; i++) {
-            inventory.setItem(i, filler);
-        }
+        GuiTheme.frameInventory(inventory);
 
         GradientState st = state();
 

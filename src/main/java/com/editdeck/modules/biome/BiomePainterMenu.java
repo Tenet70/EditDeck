@@ -1,5 +1,6 @@
 package com.editdeck.modules.biome;
 
+import com.editdeck.gui.GuiTheme;
 import com.editdeck.gui.HubMenu;
 import com.editdeck.gui.MenuHolder;
 import com.editdeck.gui.MenuView;
@@ -42,7 +43,7 @@ public class BiomePainterMenu implements MenuView {
         this.page = Math.max(0, page);
         this.filter = filter == null ? "" : filter.trim().toLowerCase(Locale.ROOT);
         this.inventory = Bukkit.createInventory(new MenuHolder(this), 54,
-                MessageUtil.color("&8&lEditDeck &7— &2Biome Painter"));
+                GuiTheme.title("Biome Painter"));
         render();
     }
 
@@ -78,12 +79,13 @@ public class BiomePainterMenu implements MenuView {
             )));
         }
 
-        ItemStack filler = MessageUtil.createItem(Material.GRAY_STAINED_GLASS_PANE, " ");
+        ItemStack filler = GuiTheme.borderPane();
         for (int i = 45; i < 54; i++) {
             inventory.setItem(i, filler);
         }
 
-        inventory.setItem(45, MessageUtil.createItem(Material.ARROW, "&e&lBack to Hub"));
+        inventory.setItem(45, GuiTheme.backItem("Hub"));
+        inventory.setItem(53, GuiTheme.closeItem());
 
         Location loc = player.getLocation();
         Biome current = loc.getWorld().getBiome(loc);
@@ -154,6 +156,10 @@ public class BiomePainterMenu implements MenuView {
         String prefix = plugin.getConfigManager().getPrefix();
         if (slot == 45) {
             clicker.openInventory(new HubMenu(plugin, clicker).getInventory());
+            return;
+        }
+        if (slot == 53) {
+            clicker.closeInventory();
             return;
         }
         if (slot == 48 && page > 0) {

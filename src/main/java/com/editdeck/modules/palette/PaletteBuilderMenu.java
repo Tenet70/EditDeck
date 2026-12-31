@@ -1,5 +1,6 @@
 package com.editdeck.modules.palette;
 
+import com.editdeck.gui.GuiTheme;
 import com.editdeck.gui.HubMenu;
 import com.editdeck.gui.MenuHolder;
 import com.editdeck.gui.MenuView;
@@ -29,7 +30,7 @@ public class PaletteBuilderMenu implements MenuView {
         this.plugin = plugin;
         this.player = player;
         this.inventory = Bukkit.createInventory(new MenuHolder(this), 54,
-                MessageUtil.color("&8&lEditDeck &7— &bPalette Builder"));
+                GuiTheme.title("Palette Builder"));
         render();
     }
 
@@ -58,9 +59,15 @@ public class PaletteBuilderMenu implements MenuView {
         }
 
         // Separator row (27..35) and control bar background (36..53)
-        ItemStack filler = MessageUtil.createItem(Material.GRAY_STAINED_GLASS_PANE, " ");
-        for (int i = 27; i < 54; i++) {
-            inventory.setItem(i, filler);
+        ItemStack border = GuiTheme.borderPane();
+        for (int i = 27; i < 36; i++) {
+            inventory.setItem(i, border);
+        }
+        for (int i = 36; i < 45; i++) {
+            inventory.setItem(i, null);
+        }
+        for (int i = 45; i < 54; i++) {
+            inventory.setItem(i, border);
         }
 
         // Slot 37: Replace target block
@@ -108,7 +115,7 @@ public class PaletteBuilderMenu implements MenuView {
         ));
 
         // Slot 45: Back to Hub
-        inventory.setItem(45, MessageUtil.createItem(Material.ARROW, "&e&lBack to Hub"));
+        inventory.setItem(45, GuiTheme.backItem("Hub"));
 
         // Slot 46: Clear palette
         inventory.setItem(46, MessageUtil.createItem(Material.BARRIER, "&c&lClear Palette",

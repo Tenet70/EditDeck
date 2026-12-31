@@ -1,5 +1,6 @@
 package com.editdeck.modules.palette;
 
+import com.editdeck.gui.GuiTheme;
 import com.editdeck.gui.MenuHolder;
 import com.editdeck.gui.MenuView;
 import com.editdeck.plugin.EditDeckPlugin;
@@ -31,7 +32,7 @@ public class SavedPalettesMenu implements MenuView {
         this.plugin = plugin;
         this.player = player;
         this.inventory = Bukkit.createInventory(new MenuHolder(this), 54,
-                MessageUtil.color("&8&lEditDeck &7— &bSaved Palettes"));
+                GuiTheme.title("Saved Palettes"));
         render();
     }
 
@@ -83,12 +84,13 @@ public class SavedPalettesMenu implements MenuView {
             slot++;
         }
 
-        ItemStack filler = MessageUtil.createItem(Material.GRAY_STAINED_GLASS_PANE, " ");
+        ItemStack filler = GuiTheme.borderPane();
         for (int i = 45; i < 54; i++) {
             inventory.setItem(i, filler);
         }
 
-        inventory.setItem(49, MessageUtil.createItem(Material.ARROW, "&e&lBack to Palette Builder"));
+        inventory.setItem(45, GuiTheme.backItem("Palette Builder"));
+        inventory.setItem(49, GuiTheme.closeItem());
     }
 
     @Override
@@ -107,8 +109,12 @@ public class SavedPalettesMenu implements MenuView {
         }
 
         int slot = event.getSlot();
-        if (slot == 49) {
+        if (slot == 45) {
             clicker.openInventory(new PaletteBuilderMenu(plugin, clicker).getInventory());
+            return;
+        }
+        if (slot == 49) {
+            clicker.closeInventory();
             return;
         }
 

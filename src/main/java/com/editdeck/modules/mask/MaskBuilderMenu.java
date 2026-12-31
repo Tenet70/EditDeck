@@ -1,5 +1,6 @@
 package com.editdeck.modules.mask;
 
+import com.editdeck.gui.GuiTheme;
 import com.editdeck.gui.HubMenu;
 import com.editdeck.gui.MenuHolder;
 import com.editdeck.gui.MenuView;
@@ -35,7 +36,7 @@ public class MaskBuilderMenu implements MenuView {
         this.plugin = plugin;
         this.player = player;
         this.inventory = Bukkit.createInventory(new MenuHolder(this), 45,
-                MessageUtil.color("&8&lEditDeck &7— &dMask Builder"));
+                GuiTheme.title("Mask Builder"));
         render();
     }
 
@@ -44,10 +45,7 @@ public class MaskBuilderMenu implements MenuView {
     }
 
     public void render() {
-        ItemStack filler = MessageUtil.createItem(Material.GRAY_STAINED_GLASS_PANE, " ");
-        for (int i = 0; i < 45; i++) {
-            inventory.setItem(i, filler);
-        }
+        GuiTheme.frameInventory(inventory);
 
         MaskState st = state();
 

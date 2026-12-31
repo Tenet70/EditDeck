@@ -1,5 +1,6 @@
 package com.editdeck.modules.counter;
 
+import com.editdeck.gui.GuiTheme;
 import com.editdeck.gui.HubMenu;
 import com.editdeck.gui.MenuHolder;
 import com.editdeck.gui.MenuView;
@@ -48,7 +49,7 @@ public class BlockCounterMenu implements MenuView {
         this.totalBlocks = totalBlocks;
         this.totalCost = totalCost;
         this.inventory = Bukkit.createInventory(new MenuHolder(this), 54,
-                MessageUtil.color("&8&lEditDeck &7— &aBlock Counter"));
+                GuiTheme.title("Block Counter"));
         render();
     }
 
@@ -174,12 +175,13 @@ public class BlockCounterMenu implements MenuView {
             ));
         }
 
-        ItemStack filler = MessageUtil.createItem(Material.GRAY_STAINED_GLASS_PANE, " ");
+        ItemStack filler = GuiTheme.borderPane();
         for (int i = 45; i < 54; i++) {
             inventory.setItem(i, filler);
         }
 
-        inventory.setItem(45, MessageUtil.createItem(Material.ARROW, "&e&lBack to Hub"));
+        inventory.setItem(45, GuiTheme.backItem("Hub"));
+        inventory.setItem(53, GuiTheme.closeItem());
 
         if (page > 0) {
             inventory.setItem(48, MessageUtil.createItem(Material.SPECTRAL_ARROW, "&a&lPrevious Page",
@@ -221,6 +223,8 @@ public class BlockCounterMenu implements MenuView {
         int slot = event.getSlot();
         if (slot == 45) {
             clicker.openInventory(new HubMenu(plugin, clicker).getInventory());
+        } else if (slot == 53) {
+            clicker.closeInventory();
         } else if (slot == 48 && page > 0) {
             page--;
             render();

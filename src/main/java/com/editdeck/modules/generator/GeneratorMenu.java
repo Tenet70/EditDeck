@@ -1,5 +1,6 @@
 package com.editdeck.modules.generator;
 
+import com.editdeck.gui.GuiTheme;
 import com.editdeck.gui.HubMenu;
 import com.editdeck.gui.MenuHolder;
 import com.editdeck.gui.MenuView;
@@ -32,7 +33,7 @@ public class GeneratorMenu implements MenuView {
         this.plugin = plugin;
         this.player = player;
         this.inventory = Bukkit.createInventory(new MenuHolder(this), 36,
-                MessageUtil.color("&8&lEditDeck &7— &eQuick Generators"));
+                GuiTheme.title("Quick Generators"));
         render();
     }
 
@@ -41,10 +42,7 @@ public class GeneratorMenu implements MenuView {
     }
 
     public void render() {
-        ItemStack filler = MessageUtil.createItem(Material.GRAY_STAINED_GLASS_PANE, " ");
-        for (int i = 0; i < 36; i++) {
-            inventory.setItem(i, filler);
-        }
+        GuiTheme.frameInventory(inventory);
 
         GenState st = state();
         String activePalette = plugin.getPaletteManager().buildPatternString(player.getUniqueId());
@@ -82,7 +80,8 @@ public class GeneratorMenu implements MenuView {
                         "&eClick to open"
                 )));
 
-        inventory.setItem(27, MessageUtil.createItem(Material.ARROW, "&e&lBack to Hub"));
+        inventory.setItem(27, GuiTheme.backItem("Hub"));
+        inventory.setItem(31, GuiTheme.closeItem());
     }
 
     @Override
@@ -136,6 +135,7 @@ public class GeneratorMenu implements MenuView {
             }
             case 26 -> clicker.openInventory(new TerrainMenu(plugin, clicker).getInventory());
             case 27 -> clicker.openInventory(new HubMenu(plugin, clicker).getInventory());
+            case 31 -> clicker.closeInventory();
             default -> {
             }
         }
