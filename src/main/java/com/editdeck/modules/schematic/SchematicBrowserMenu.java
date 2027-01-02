@@ -260,7 +260,7 @@ public class SchematicBrowserMenu implements MenuView {
         }
         if (slot == 49) {
             MessageUtil.send(clicker, prefix, "&7Refreshing schematics cache asynchronously...");
-            plugin.getSchematicService().refreshAsync(() -> {
+            plugin.getSchematicService().refreshAsync(clicker, () -> {
                 if (clicker.isOnline() && clicker.getOpenInventory().getTopInventory().equals(inventory)) {
                     render();
                 }

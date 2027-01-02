@@ -113,3 +113,10 @@ hooks:
     enforce-claims: true
   placeholderapi:
     enabled: true
+
+# Built-in BungeeCord & Velocity proxy bridge (channel: editdeck:sync)
+# Drop the same EditDeck JAR into your BungeeCord or Velocity plugins folder to enable cross-server sync.
+proxy:
+  enabled: true
+  # Sync shared palette presets across servers with /ed sync <name>
+  sync-palettes: true

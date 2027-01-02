@@ -2,9 +2,9 @@ package com.editdeck.modules.palette;
 
 import com.editdeck.plugin.EditDeckPlugin;
 import com.editdeck.util.MessageUtil;
+import com.editdeck.util.SchedulerUtil;
 import io.papermc.paper.event.player.AsyncChatEvent;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
-import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -45,7 +45,7 @@ public class ChatInputListener implements Listener {
         event.setCancelled(true);
         String input = PlainTextComponentSerializer.plainText().serialize(event.message()).trim();
 
-        Bukkit.getScheduler().runTask(plugin, () -> {
+        SchedulerUtil.runEntity(plugin, player, () -> {
             if (input.equalsIgnoreCase("cancel")) {
                 MessageUtil.send(player, plugin.getConfigManager().getPrefix(), "&eCancelled.");
                 return;

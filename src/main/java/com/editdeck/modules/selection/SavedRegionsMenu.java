@@ -4,6 +4,7 @@ import com.editdeck.gui.MenuHolder;
 import com.editdeck.gui.MenuView;
 import com.editdeck.plugin.EditDeckPlugin;
 import com.editdeck.util.MessageUtil;
+import com.editdeck.util.SchedulerUtil;
 import com.sk89q.worldedit.regions.Region;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -126,7 +127,12 @@ public class SavedRegionsMenu implements MenuView {
                 double cx = (chosen.min().x() + chosen.max().x()) / 2.0 + 0.5;
                 double cy = chosen.max().y() + 1.0;
                 double cz = (chosen.min().z() + chosen.max().z()) / 2.0 + 0.5;
-                clicker.teleport(new Location(world, cx, cy, cz));
+                Location target = new Location(world, cx, cy, cz);
+                if (SchedulerUtil.isFolia()) {
+                    clicker.teleportAsync(target);
+                } else {
+                    clicker.teleport(target);
+                }
                 MessageUtil.send(clicker, prefix, "&aTeleported to &f" + chosen.name() + "&a.");
                 clicker.closeInventory();
             } else {

@@ -160,6 +160,17 @@ public class PaletteManager {
         saveFile();
     }
 
+    public void saveSyncedPreset(String name, List<String> entries, String pattern) {
+        String safeName = name.replaceAll("[^a-zA-Z0-9_\\- ]", "").trim();
+        if (safeName.isEmpty()) {
+            safeName = "synced_" + System.currentTimeMillis();
+        }
+        String basePath = "presets." + safeName;
+        palettesConfig.set(basePath + ".entries", entries);
+        palettesConfig.set(basePath + ".pattern", pattern);
+        saveFile();
+    }
+
     public Map<String, SavedPalette> getSavedPalettes(UUID playerId) {
         return readPaletteSection("players." + playerId);
     }

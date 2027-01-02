@@ -2,6 +2,7 @@ name: EditDeck
 version: ${version}
 main: com.editdeck.plugin.EditDeckPlugin
 api-version: '1.21'
+folia-supported: true
 description: All-in-one in-game GUI companion addon for WorldEdit and FastAsyncWorldEdit.
 author: EditDeck
 depend: [WorldEdit]
@@ -11,7 +12,7 @@ commands:
   editdeck:
     description: Opens the EditDeck Hub GUI or runs a module subcommand.
     aliases: [ed, wegui]
-    usage: /<command> [palette|gradient|mask|schem|preview|history|count|viewer|brush|clip|biome|sel|stack|regions|gen|terrain|reload]
+    usage: /<command> [palette|gradient|mask|schem|preview|history|count|viewer|brush|clip|biome|sel|stack|regions|gen|terrain|sync|reload]
     permission: editdeck.use
 
 permissions:

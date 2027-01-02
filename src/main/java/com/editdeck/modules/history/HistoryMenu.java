@@ -6,6 +6,7 @@ import com.editdeck.gui.MenuHolder;
 import com.editdeck.gui.MenuView;
 import com.editdeck.plugin.EditDeckPlugin;
 import com.editdeck.util.MessageUtil;
+import com.editdeck.util.SchedulerUtil;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -137,7 +138,12 @@ public class HistoryMenu implements MenuView {
                     MessageUtil.send(clicker, prefix, "&cWorld &f" + rec.worldName() + " &cis not loaded.");
                     return;
                 }
-                clicker.teleport(new Location(world, rec.centerX(), rec.centerY(), rec.centerZ()));
+                Location target = new Location(world, rec.centerX(), rec.centerY(), rec.centerZ());
+                if (SchedulerUtil.isFolia()) {
+                    clicker.teleportAsync(target);
+                } else {
+                    clicker.teleport(target);
+                }
                 MessageUtil.send(clicker, prefix, "&aTeleported to edit &f" + rec.actionSummary() + "&a.");
                 clicker.closeInventory();
             } else {

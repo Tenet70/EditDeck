@@ -2,10 +2,10 @@ package com.editdeck.modules.schematic;
 
 import com.editdeck.plugin.EditDeckPlugin;
 import com.editdeck.util.MessageUtil;
+import com.editdeck.util.SchedulerUtil;
 import com.sk89q.worldedit.extent.clipboard.Clipboard;
 import com.sk89q.worldedit.extent.clipboard.io.ClipboardFormats;
 import com.sk89q.worldedit.math.BlockVector3;
-import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
 import java.io.File;
@@ -47,9 +47,17 @@ public class SchematicService {
     }
 
     public void refreshAsync(Runnable onComplete) {
+        refreshAsync(null, onComplete);
+    }
+
+    public void refreshAsync(Player target, Runnable onComplete) {
         if (!scanning.compareAndSet(false, true)) {
             if (onComplete != null) {
-                Bukkit.getScheduler().runTask(plugin, onComplete);
+                if (target != null) {
+                    SchedulerUtil.runEntity(plugin, target, onComplete);
+                } else {
+                    SchedulerUtil.runGlobal(plugin, onComplete);
+                }
             }
             return;
         }
@@ -58,7 +66,7 @@ public class SchematicService {
                 plugin.getConfigManager().getCustomSchematicsDir()
         );
 
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+        SchedulerUtil.runAsync(plugin, () -> {
             try {
                 if (!rootDir.exists() || !rootDir.isDirectory()) {
                     cache.clear();
@@ -106,7 +114,11 @@ public class SchematicService {
             } finally {
                 scanning.set(false);
                 if (onComplete != null) {
-                    Bukkit.getScheduler().runTask(plugin, onComplete);
+                    if (target != null) {
+                        SchedulerUtil.runEntity(plugin, target, onComplete);
+                    } else {
+                        SchedulerUtil.runGlobal(plugin, onComplete);
+                    }
                 }
             }
         });
@@ -115,10 +127,10 @@ public class SchematicService {
     public void loadIntoClipboardAsync(Player player, SchematicInfo info) {
         String prefix = plugin.getConfigManager().getPrefix();
         MessageUtil.send(player, prefix, "&7Loading schematic &f" + info.relativePath() + "&7...");
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+        SchedulerUtil.runAsync(plugin, () -> {
             try {
                 Clipboard clipboard = plugin.getWorldEditHook().readClipboard(info.file());
-                Bukkit.getScheduler().runTask(plugin, () -> {
+                SchedulerUtil.runEntity(plugin, player, () -> {
                     if (!player.isOnline()) {
                         return;
                     }
@@ -127,7 +139,7 @@ public class SchematicService {
                             + " &ainto your WorldEdit clipboard! Use &f//paste &ato place it.");
                 });
             } catch (Exception e) {
-                Bukkit.getScheduler().runTask(plugin, () -> {
+                SchedulerUtil.runEntity(plugin, player, () -> {
                     if (player.isOnline()) {
                         MessageUtil.send(player, prefix, "&cFailed to load schematic: &f" + e.getMessage());
                     }
@@ -139,17 +151,17 @@ public class SchematicService {
     public void startGhostPreviewAsync(Player player, SchematicInfo info) {
         String prefix = plugin.getConfigManager().getPrefix();
         MessageUtil.send(player, prefix, "&7Loading ghost preview for &f" + info.relativePath() + "&7...");
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+        SchedulerUtil.runAsync(plugin, () -> {
             try {
                 Clipboard clipboard = plugin.getWorldEditHook().readClipboard(info.file());
-                Bukkit.getScheduler().runTask(plugin, () -> {
+                SchedulerUtil.runEntity(plugin, player, () -> {
                     if (!player.isOnline()) {
                         return;
                     }
                     plugin.getGhostPreviewManager().startPreview(player, info.file().getName(), clipboard);
                 });
             } catch (Exception e) {
-                Bukkit.getScheduler().runTask(plugin, () -> {
+                SchedulerUtil.runEntity(plugin, player, () -> {
                     if (player.isOnline()) {
                         MessageUtil.send(player, prefix, "&cFailed to load ghost preview: &f" + e.getMessage());
                     }

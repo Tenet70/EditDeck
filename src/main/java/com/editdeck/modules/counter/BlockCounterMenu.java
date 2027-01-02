@@ -7,10 +7,12 @@ import com.editdeck.gui.MenuView;
 import com.editdeck.plugin.ConfigManager;
 import com.editdeck.plugin.EditDeckPlugin;
 import com.editdeck.util.MessageUtil;
+import com.editdeck.util.SchedulerUtil;
 import com.sk89q.worldedit.math.BlockVector3;
 import com.sk89q.worldedit.regions.Region;
 import org.bukkit.Bukkit;
 import org.bukkit.ChunkSnapshot;
+import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
@@ -21,10 +23,11 @@ import org.bukkit.inventory.ItemStack;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Module 4: Selection Block Counter & Cost Estimator GUI.
@@ -81,18 +84,51 @@ public class BlockCounterMenu implements MenuView {
         int minCz = min.z() >> 4;
         int maxCz = max.z() >> 4;
 
-        // Capture thread-safe ChunkSnapshots on the main thread
-        Map<Long, ChunkSnapshot> snapshots = new HashMap<>();
+        MessageUtil.send(player, prefix, "&7Counting blocks in selection (&f" + String.format("%,d", volume) + " &7blocks)...");
+
+        Map<Long, ChunkSnapshot> snapshots = new ConcurrentHashMap<>();
+        List<CompletableFuture<Void>> captures = new ArrayList<>();
         for (int cx = minCx; cx <= maxCx; cx++) {
             for (int cz = minCz; cz <= maxCz; cz++) {
-                long key = chunkKey(cx, cz);
-                snapshots.put(key, world.getChunkAt(cx, cz).getChunkSnapshot(false, false, false));
+                int chunkX = cx;
+                int chunkZ = cz;
+                CompletableFuture<Void> capture = new CompletableFuture<>();
+                captures.add(capture);
+                Location chunkLocation = new Location(world, chunkX * 16.0 + 8.0, minY, chunkZ * 16.0 + 8.0);
+                try {
+                    SchedulerUtil.runRegion(plugin, chunkLocation, () -> {
+                        try {
+                            snapshots.put(chunkKey(chunkX, chunkZ),
+                                    world.getChunkAt(chunkX, chunkZ).getChunkSnapshot(false, false, false));
+                            capture.complete(null);
+                        } catch (RuntimeException e) {
+                            capture.completeExceptionally(e);
+                        }
+                    });
+                } catch (RuntimeException e) {
+                    capture.completeExceptionally(e);
+                }
             }
         }
 
-        MessageUtil.send(player, prefix, "&7Counting blocks in selection (&f" + String.format("%,d", volume) + " &7blocks)...");
+        CompletableFuture.allOf(captures.toArray(CompletableFuture<?>[]::new))
+                .whenComplete((ignored, failure) -> {
+                    if (failure != null) {
+                        plugin.getLogger().warning("Failed to capture chunks for block counter: " + failure.getMessage());
+                        SchedulerUtil.runEntity(plugin, player, () -> {
+                            if (player.isOnline()) {
+                                MessageUtil.send(player, prefix, "&cCould not safely read all chunks in that selection.");
+                            }
+                        });
+                        return;
+                    }
+                    countSnapshots(plugin, player, prefix, region, snapshots, minY, maxY);
+                });
+    }
 
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+    private static void countSnapshots(EditDeckPlugin plugin, Player player, String prefix, Region region,
+                                       Map<Long, ChunkSnapshot> snapshots, int minY, int maxY) {
+        SchedulerUtil.runAsync(plugin, () -> {
             Map<Material, Long> counts = new EnumMap<>(Material.class);
             long nonAirTotal = 0L;
 
@@ -131,7 +167,7 @@ public class BlockCounterMenu implements MenuView {
 
             final long finalTotal = nonAirTotal;
             final double finalCost = totalCost;
-            Bukkit.getScheduler().runTask(plugin, () -> {
+            SchedulerUtil.runEntity(plugin, player, () -> {
                 if (player.isOnline()) {
                     player.openInventory(new BlockCounterMenu(plugin, player, sorted, finalTotal, finalCost).getInventory());
                 }

@@ -64,6 +64,9 @@ public class ConfigManager {
     private boolean hookGriefPreventionEnforce;
     private boolean hookPlaceholderApiEnabled;
 
+    private boolean proxyEnabled;
+    private boolean proxySyncPalettes;
+
     public ConfigManager(EditDeckPlugin plugin) {
         this.plugin = plugin;
         reload();
@@ -135,6 +138,9 @@ public class ConfigManager {
         this.hookGriefPreventionEnabled = cfg.getBoolean("hooks.griefprevention.enabled", true);
         this.hookGriefPreventionEnforce = cfg.getBoolean("hooks.griefprevention.enforce-claims", true);
         this.hookPlaceholderApiEnabled = cfg.getBoolean("hooks.placeholderapi.enabled", true);
+
+        this.proxyEnabled = cfg.getBoolean("proxy.enabled", true);
+        this.proxySyncPalettes = cfg.getBoolean("proxy.sync-palettes", true);
     }
 
     public String getPrefix() {
@@ -299,5 +305,13 @@ public class ConfigManager {
 
     public boolean isHookPlaceholderApiEnabled() {
         return hookPlaceholderApiEnabled;
+    }
+
+    public boolean isProxyEnabled() {
+        return proxyEnabled;
+    }
+
+    public boolean isProxySyncPalettes() {
+        return proxySyncPalettes;
     }
 }

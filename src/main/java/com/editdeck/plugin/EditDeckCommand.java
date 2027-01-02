@@ -36,7 +36,7 @@ public class EditDeckCommand implements CommandExecutor, TabCompleter {
 
     private static final List<String> SUBCOMMANDS = List.of(
             "palette", "gradient", "mask", "schem", "preview", "history", "count", "viewer",
-            "brush", "clip", "biome", "sel", "stack", "regions", "gen", "terrain", "reload"
+            "brush", "clip", "biome", "sel", "stack", "regions", "gen", "terrain", "sync", "reload"
     );
 
     private final EditDeckPlugin plugin;
@@ -206,8 +206,32 @@ public class EditDeckCommand implements CommandExecutor, TabCompleter {
                 if (!checkPerm(player, "editdeck.mask")) return true;
                 player.openInventory(new MaskBuilderMenu(plugin, player).getInventory());
             }
+            case "sync" -> {
+                if (!plugin.getConfigManager().isProxyEnabled()) {
+                    MessageUtil.send(player, prefix, "&cProxy bridge is disabled in config.yml.");
+                    return true;
+                }
+                if (args.length < 2) {
+                    MessageUtil.send(player, prefix, "&eUsage: &f/" + label + " sync <paletteName|reload>");
+                    return true;
+                }
+                if (args[1].equalsIgnoreCase("reload")) {
+                    if (!checkPerm(player, "editdeck.admin")) return true;
+                    boolean sent = plugin.getProxyBridgeListener().sendReloadNetwork(player);
+                    MessageUtil.send(player, prefix, sent
+                            ? "&aSent network-wide reload request via proxy bridge."
+                            : "&cProxy bridge is not registered.");
+                    return true;
+                }
+                if (!checkPerm(player, "editdeck.palette")) return true;
+                String paletteName = args[1];
+                boolean sent = plugin.getProxyBridgeListener().sendPaletteSync(player, paletteName);
+                MessageUtil.send(player, prefix, sent
+                        ? "&aSynced active palette as &f" + paletteName + " &aacross the proxy network!"
+                        : "&cYour active palette is empty or palette sync is disabled.");
+            }
             default -> MessageUtil.send(player, prefix,
-                    "&eUsage: &f/" + label + " [palette|gradient|mask|schem|preview|history|count|viewer|brush|clip|biome|sel|stack|regions|gen|terrain|reload]");
+                    "&eUsage: &f/" + label + " [palette|gradient|mask|schem|preview|history|count|viewer|brush|clip|biome|sel|stack|regions|gen|terrain|sync|reload]");
         }
         return true;
     }

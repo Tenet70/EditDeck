@@ -3,6 +3,7 @@ package com.editdeck.gui;
 import com.editdeck.plugin.ConfigManager;
 import com.editdeck.plugin.EditDeckPlugin;
 import com.editdeck.util.MessageUtil;
+import com.editdeck.util.SchedulerUtil;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
@@ -66,7 +67,7 @@ public class GuiListener implements Listener {
             return;
         }
 
-        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+        SchedulerUtil.runEntityLater(plugin, player, () -> {
             if (!player.isOnline()) {
                 return;
             }

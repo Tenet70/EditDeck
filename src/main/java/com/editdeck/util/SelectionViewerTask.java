@@ -9,7 +9,6 @@ import org.bukkit.Particle;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
-import org.bukkit.scheduler.BukkitTask;
 
 import java.util.Map;
 import java.util.Optional;
@@ -30,7 +29,7 @@ public class SelectionViewerTask {
     private final WorldEditHook worldEditHook;
     private final Set<UUID> activeSelectionViewers = ConcurrentHashMap.newKeySet();
     private final Map<UUID, SchematicBox> activeSchematicPreviews = new ConcurrentHashMap<>();
-    private BukkitTask task;
+    private SchedulerUtil.TaskHandle task;
 
     public SelectionViewerTask(Plugin plugin, WorldEditHook worldEditHook) {
         this.plugin = plugin;
@@ -40,7 +39,7 @@ public class SelectionViewerTask {
     public void start(long intervalTicks) {
         stop();
         long period = Math.max(5L, intervalTicks);
-        task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, period, period);
+        task = SchedulerUtil.runGlobalTimer(plugin, this::tick, period, period);
     }
 
     public void stop() {
@@ -107,20 +106,17 @@ public class SelectionViewerTask {
     private void tick() {
         for (UUID uuid : activeSelectionViewers) {
             Player player = Bukkit.getPlayer(uuid);
-            if (player == null || !player.isOnline()) {
+            if (player == null) {
                 activeSelectionViewers.remove(uuid);
                 continue;
             }
-            Optional<Region> regionOpt = worldEditHook.getSelection(player);
-            if (regionOpt.isPresent()) {
-                Region region = regionOpt.get();
-                BlockVector3 min = region.getMinimumPoint();
-                BlockVector3 max = region.getMaximumPoint();
-                drawBox(player, player.getWorld(),
-                        min.x(), min.y(), min.z(),
-                        max.x() + 1.0, max.y() + 1.0, max.z() + 1.0,
-                        SELECTION_DUST);
-            }
+            SchedulerUtil.runEntity(plugin, player, () -> {
+                if (!player.isOnline() || !activeSelectionViewers.contains(uuid)) {
+                    activeSelectionViewers.remove(uuid);
+                    return;
+                }
+                drawSelectionFor(player);
+            });
         }
 
         long now = System.currentTimeMillis();
@@ -128,18 +124,46 @@ public class SelectionViewerTask {
             UUID uuid = entry.getKey();
             SchematicBox box = entry.getValue();
             Player player = Bukkit.getPlayer(uuid);
-            if (player == null || !player.isOnline() || now > box.expiresAt()) {
+            if (player == null || now > box.expiresAt()) {
                 activeSchematicPreviews.remove(uuid);
                 continue;
             }
-            if (!player.getWorld().getUID().equals(box.worldId())) {
-                continue;
-            }
-            drawBox(player, player.getWorld(),
-                    box.x(), box.y(), box.z(),
-                    box.x() + box.width(), box.y() + box.height(), box.z() + box.length(),
-                    SCHEMATIC_DUST);
+            SchedulerUtil.runEntity(plugin, player, () -> {
+                if (!player.isOnline()
+                        || now > box.expiresAt()
+                        || activeSchematicPreviews.get(uuid) != box) {
+                    activeSchematicPreviews.remove(uuid, box);
+                    return;
+                }
+                drawSchematicBoxFor(player, box);
+            });
         }
+    }
+
+    private void drawSelectionFor(Player player) {
+        if (!player.isOnline()) {
+            return;
+        }
+        Optional<Region> regionOpt = worldEditHook.getSelection(player);
+        if (regionOpt.isPresent()) {
+            Region region = regionOpt.get();
+            BlockVector3 min = region.getMinimumPoint();
+            BlockVector3 max = region.getMaximumPoint();
+            drawBox(player, player.getWorld(),
+                    min.x(), min.y(), min.z(),
+                    max.x() + 1.0, max.y() + 1.0, max.z() + 1.0,
+                    SELECTION_DUST);
+        }
+    }
+
+    private void drawSchematicBoxFor(Player player, SchematicBox box) {
+        if (!player.isOnline() || !player.getWorld().getUID().equals(box.worldId())) {
+            return;
+        }
+        drawBox(player, player.getWorld(),
+                box.x(), box.y(), box.z(),
+                box.x() + box.width(), box.y() + box.height(), box.z() + box.length(),
+                SCHEMATIC_DUST);
     }
 
     private void drawBox(Player player, World world,

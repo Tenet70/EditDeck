@@ -1,0 +1,5 @@
+name: EditDeck
+version: ${version}
+main: com.editdeck.proxy.bungee.EditDeckBungeePlugin
+author: EditDeck
+description: Built-in BungeeCord proxy bridge for EditDeck (palette sync, network reload, server status).

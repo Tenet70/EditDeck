@@ -11,6 +11,8 @@ import com.editdeck.modules.schematic.SchematicMetaManager;
 import com.editdeck.modules.schematic.SchematicService;
 import com.editdeck.modules.selection.RegionManager;
 import com.editdeck.modules.survival.SurvivalBuildService;
+import com.editdeck.util.MessageUtil;
+import com.editdeck.util.SchedulerUtil;
 import com.editdeck.util.SelectionViewerTask;
 import com.editdeck.util.UpdateChecker;
 import com.editdeck.util.VaultHook;
@@ -42,6 +44,7 @@ public class EditDeckPlugin extends JavaPlugin {
     private GhostPreviewManager ghostPreviewManager;
     private ChatInputListener chatInputListener;
     private WorldEditHistoryListener worldEditHistoryListener;
+    private ProxyBridgeListener proxyBridgeListener;
 
     @Override
     public void onEnable() {
@@ -62,6 +65,8 @@ public class EditDeckPlugin extends JavaPlugin {
         this.ghostPreviewManager = new GhostPreviewManager(this);
         this.chatInputListener = new ChatInputListener(this);
         this.worldEditHistoryListener = new WorldEditHistoryListener(this);
+        this.proxyBridgeListener = new ProxyBridgeListener(this);
+        this.proxyBridgeListener.register();
 
         // Register Bukkit listeners
         getServer().getPluginManager().registerEvents(new GuiListener(this), this);
@@ -99,9 +104,10 @@ public class EditDeckPlugin extends JavaPlugin {
 
         updateChecker.checkAsync();
 
-        getLogger().info("EditDeck enabled! Hooked into "
+        getLogger().info("EditDeck enabled on " + SchedulerUtil.getPlatformName() + "! Hooked into "
                 + (worldEditHook.isFawePresent() ? "FastAsyncWorldEdit" : "WorldEdit")
-                + (vaultHook.isAvailable() ? " + Vault Economy" : "") + ".");
+                + (vaultHook.isAvailable() ? " + Vault Economy" : "")
+                + (configManager.isProxyEnabled() ? " + Proxy Bridge" : "") + ".");
 
         if (configManager.isConsoleOnLoad()) {
             boolean yamlDeckLoaded = getServer().getPluginManager().getPlugin("YamlDeck") != null;
@@ -119,6 +125,9 @@ public class EditDeckPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (proxyBridgeListener != null) {
+            proxyBridgeListener.unregister();
+        }
         if (hookManager != null) {
             hookManager.shutdown();
         }
@@ -149,6 +158,10 @@ public class EditDeckPlugin extends JavaPlugin {
         if (ghostPreviewManager != null) {
             ghostPreviewManager.clearAll();
             ghostPreviewManager.startTask();
+        }
+        if (proxyBridgeListener != null) {
+            proxyBridgeListener.unregister();
+            proxyBridgeListener.register();
         }
         if (configManager.isSchematicEnabled()) {
             schematicService.refreshAsync(null);
@@ -209,5 +222,9 @@ public class EditDeckPlugin extends JavaPlugin {
 
     public ChatInputListener getChatInputListener() {
         return chatInputListener;
+    }
+
+    public ProxyBridgeListener getProxyBridgeListener() {
+        return proxyBridgeListener;
     }
 }

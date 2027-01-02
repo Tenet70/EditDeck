@@ -4,7 +4,6 @@ import com.editdeck.plugin.EditDeckPlugin;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
-import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -41,7 +40,7 @@ public class UpdateChecker implements Listener {
             return;
         }
         String current = plugin.getPluginMeta().getVersion();
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+        SchedulerUtil.runAsync(plugin, () -> {
             try {
                 HttpClient client = HttpClient.newBuilder()
                         .connectTimeout(Duration.ofSeconds(5))
@@ -81,7 +80,7 @@ public class UpdateChecker implements Listener {
         }
         String prefix = plugin.getConfigManager().getPrefix();
         String current = plugin.getPluginMeta().getVersion();
-        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+        SchedulerUtil.runEntityLater(plugin, player, () -> {
             if (!player.isOnline()) {
                 return;
             }

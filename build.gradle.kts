@@ -4,7 +4,36 @@ plugins {
 }
 
 group = "com.editdeck"
-version = "1.3.0"
+version = "1.4.0"
+
+val generatedBuildInfoDir = layout.buildDirectory.dir("generated/sources/buildInfo/java/main")
+val generateBuildInfo by tasks.registering {
+    val outputFile = generatedBuildInfoDir.map {
+        it.file("com/editdeck/proxy/velocity/VelocityBuildInfo.java")
+    }
+    inputs.property("version", project.version)
+    outputs.file(outputFile)
+    doLast {
+        val file = outputFile.get().asFile
+        file.parentFile.mkdirs()
+        file.writeText(
+            """
+            package com.editdeck.proxy.velocity;
+
+            public final class VelocityBuildInfo {
+                public static final String VERSION = "${project.version}";
+
+                private VelocityBuildInfo() {
+                }
+            }
+            """.trimIndent() + "\n"
+        )
+    }
+}
+
+sourceSets.main {
+    java.srcDir(generatedBuildInfoDir)
+}
 
 repositories {
     mavenCentral()
@@ -35,6 +64,11 @@ dependencies {
     compileOnly("com.github.MilkBowl:VaultAPI:1.7.1") {
         exclude(group = "org.bukkit", module = "bukkit")
     }
+    compileOnly("net.md-5:bungeecord-api:1.21-R0.4") {
+        exclude(group = "com.google.guava", module = "guava")
+        exclude(group = "com.google.code.gson", module = "gson")
+    }
+    compileOnly("com.velocitypowered:velocity-api:3.4.0-SNAPSHOT")
     implementation("org.bstats:bstats-bukkit:3.1.0")
 }
 
@@ -45,6 +79,7 @@ java {
 
 tasks {
     withType<JavaCompile>().configureEach {
+        dependsOn(generateBuildInfo)
         options.encoding = "UTF-8"
         options.release.set(21)
         val javacHome = providers.gradleProperty("javacHome").orNull
@@ -58,7 +93,7 @@ tasks {
         val props = mapOf("version" to project.version)
         inputs.properties(props)
         filteringCharset = "UTF-8"
-        filesMatching("plugin.yml") {
+        filesMatching(listOf("plugin.yml", "bungee.yml", "velocity-plugin.json")) {
             expand(props)
         }
     }

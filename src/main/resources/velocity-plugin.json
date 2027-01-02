@@ -1,0 +1,8 @@
+{
+  "id": "editdeck",
+  "name": "EditDeck",
+  "version": "${version}",
+  "description": "Built-in Velocity proxy bridge for EditDeck (palette sync, network reload, server status).",
+  "authors": ["EditDeck"],
+  "main": "com.editdeck.proxy.velocity.EditDeckVelocityPlugin"
+}

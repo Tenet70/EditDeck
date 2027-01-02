@@ -1,6 +1,6 @@
 # EditDeck — All-in-One WorldEdit & FAWE GUI Companion
 
-A lightweight, production-ready **Paper / Spigot 1.21+** plugin (Java 21) providing an all-in-one in-game GUI companion for **WorldEdit** and **FastAsyncWorldEdit (FAWE)**, with optional **Vault** and **YamlDeck** integration.
+A lightweight, production-ready **Paper / Spigot / Folia 1.21+** plugin (Java 21) providing an all-in-one in-game GUI companion for **WorldEdit** and **FastAsyncWorldEdit (FAWE)**, with optional **Vault** and **YamlDeck** integration.
 
 Website: [https://www.kmbk.ca](https://www.kmbk.ca)
 
@@ -27,6 +27,10 @@ Website: [https://www.kmbk.ca](https://www.kmbk.ca)
 | `/editdeck` | `/ed`, `/wegui` | `editdeck.use` | Open the EditDeck Hub GUI |
 | `/ed <module>` | — | `editdeck.<module>` | Open `palette`, `schem`, `history`, `count`, `viewer`, `brush`, `clip`, `biome`, `sel`, `regions`, `gen` |
 | `/ed reload` | — | `editdeck.admin` | Reload config, palettes, regions, and schematic cache |
+
+## Proxy bridges
+
+The built JAR also contains companion plugins for **BungeeCord** and **Velocity**. Install the same JAR on the proxy and on each backend server. On the proxy, use `/edproxy status`, `/edproxy ping`, or `/edproxy reload`; these commands require `editdeck.proxy.admin`. Ping and reload are sent to backend servers with connected players.
 
 ## Building
 

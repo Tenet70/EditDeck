@@ -1,6 +1,7 @@
 package com.editdeck.modules.history;
 
 import com.editdeck.plugin.EditDeckPlugin;
+import com.editdeck.util.SchedulerUtil;
 import com.editdeck.util.WorldEditHook;
 import com.sk89q.worldedit.EditSession;
 import com.sk89q.worldedit.event.extent.EditSessionEvent;
@@ -52,19 +53,13 @@ public class WorldEditHistoryListener implements Listener {
         UUID playerId = event.getActor().getUniqueId();
         String worldName = event.getWorld() != null ? event.getWorld().getName() : "unknown";
         String summary = plugin.getEditHistoryManager().consumeCommandSummary(playerId);
-
-        // Skip duplicate recording if EditDeck already recorded a manual edit command
-        if (summary.equals("WorldEdit EditSession")) {
-            Player bukkitPlayer = Bukkit.getPlayer(playerId);
-            if (bukkitPlayer == null) {
-                return;
-            }
-            recordFromPlayer(bukkitPlayer, worldName, summary);
-        } else {
-            Player bukkitPlayer = Bukkit.getPlayer(playerId);
-            if (bukkitPlayer != null) {
-                recordFromPlayer(bukkitPlayer, worldName, summary);
-            }
+        Player bukkitPlayer = Bukkit.getPlayer(playerId);
+        if (bukkitPlayer != null) {
+            SchedulerUtil.runEntity(plugin, bukkitPlayer, () -> {
+                if (bukkitPlayer.isOnline()) {
+                    recordFromPlayer(bukkitPlayer, worldName, summary);
+                }
+            });
         }
     }
 

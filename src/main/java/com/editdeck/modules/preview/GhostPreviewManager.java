@@ -3,6 +3,7 @@ package com.editdeck.modules.preview;
 import com.editdeck.plugin.ConfigManager;
 import com.editdeck.plugin.EditDeckPlugin;
 import com.editdeck.util.MessageUtil;
+import com.editdeck.util.SchedulerUtil;
 import com.sk89q.worldedit.EditSession;
 import com.sk89q.worldedit.LocalSession;
 import com.sk89q.worldedit.WorldEdit;
@@ -24,7 +25,6 @@ import org.bukkit.World;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Player;
-import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
 import org.joml.AxisAngle4f;
@@ -35,6 +35,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Zero-NMS, per-player live schematic & clipboard preview engine using {@link BlockDisplay} entities.
@@ -57,7 +58,7 @@ public class GhostPreviewManager {
 
     private final EditDeckPlugin plugin;
     private final Map<UUID, PreviewSession> activePreviews = new ConcurrentHashMap<>();
-    private BukkitTask tickTask;
+    private SchedulerUtil.TaskHandle tickTask;
 
     public GhostPreviewManager(EditDeckPlugin plugin) {
         this.plugin = plugin;
@@ -65,7 +66,7 @@ public class GhostPreviewManager {
 
     public void startTask() {
         stopTask();
-        tickTask = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 4L, 4L);
+        tickTask = SchedulerUtil.runGlobalTimer(plugin, this::tick, 4L, 4L);
     }
 
     public void stopTask() {
@@ -145,22 +146,15 @@ public class GhostPreviewManager {
                     + "&e) — using &bbounding-box fallback&e. Use &f/ed preview &efor controls.");
         } else {
             MessageUtil.send(player, prefix, "&aLive Ghost Preview started for &f" + name
-                    + " &a(&f" + String.format("%,d", session.displays.size()) + " &ablocks). Use &f/ed preview &afor controls.");
+                    + " &a(&f" + String.format("%,d", session.displayCount) + " &ablocks). Use &f/ed preview &afor controls.");
         }
         sendHud(player, session);
         return true;
     }
 
     private void rebuildPreview(Player player, PreviewSession session) {
-        // Remove previous displays
-        for (BlockDisplay d : session.displays) {
-            try {
-                d.remove();
-            } catch (Exception ignored) {
-            }
-        }
-        session.displays.clear();
-        session.localOffsets.clear();
+        long displayGeneration = session.displayGeneration.incrementAndGet();
+        removeDisplays(session);
 
         ConfigManager cfg = plugin.getConfigManager();
         int maxBlocks = cfg.getGhostMaxBlocks();
@@ -240,6 +234,7 @@ public class GhostPreviewManager {
             relList.add(d.add(shiftX, shiftY, shiftZ));
             dataList.add(bd);
         }
+        session.displayCount = relList.size();
 
         session.culledCount = culledTotal;
         session.fallbackBoxMode = exceeded;
@@ -256,18 +251,54 @@ public class GhostPreviewManager {
                     session.anchorX + rel.x(),
                     session.anchorY + rel.y(),
                     session.anchorZ + rel.z());
-            BlockDisplay display = world.spawn(spawnLoc, BlockDisplay.class, entity -> {
-                entity.setBlock(bd);
-                entity.setPersistent(false);
-                entity.setVisibleByDefault(false);
-                entity.setTransformation(GHOST_TRANSFORM);
-                entity.setTeleportDuration(tpDuration);
-                entity.setGravity(false);
-                entity.setInvulnerable(true);
-            });
-            player.showEntity(plugin, display);
-            session.displays.add(display);
-            session.localOffsets.add(rel);
+            Runnable spawnDisplay = () -> {
+                if (!isCurrentDisplayGeneration(session, displayGeneration)) {
+                    return;
+                }
+                BlockDisplay display = world.spawn(spawnLoc, BlockDisplay.class, entity -> {
+                    entity.setBlock(bd);
+                    entity.setPersistent(false);
+                    entity.setVisibleByDefault(false);
+                    entity.setTransformation(GHOST_TRANSFORM);
+                    entity.setTeleportDuration(tpDuration);
+                    entity.setGravity(false);
+                    entity.setInvulnerable(true);
+                });
+                session.displays.put(display, rel);
+                if (!isCurrentDisplayGeneration(session, displayGeneration)) {
+                    session.displays.remove(display);
+                    removeDisplay(display);
+                    return;
+                }
+                Location target = new Location(world,
+                        session.anchorX + rel.x(),
+                        session.anchorY + rel.y(),
+                        session.anchorZ + rel.z());
+                if (target.getBlockX() != spawnLoc.getBlockX()
+                        || target.getBlockY() != spawnLoc.getBlockY()
+                        || target.getBlockZ() != spawnLoc.getBlockZ()) {
+                    SchedulerUtil.runEntity(plugin, display, () -> {
+                        if (display.isValid()) {
+                            display.teleportAsync(target);
+                        }
+                    });
+                }
+                SchedulerUtil.runEntity(plugin, player, () -> {
+                    if (player.isOnline()
+                            && isCurrentDisplayGeneration(session, displayGeneration)
+                            && session.displays.containsKey(display)) {
+                        player.showEntity(plugin, display);
+                    } else {
+                        session.displays.remove(display);
+                        removeDisplay(display);
+                    }
+                });
+            };
+            if (SchedulerUtil.isFolia()) {
+                SchedulerUtil.runRegion(plugin, spawnLoc, spawnDisplay);
+            } else {
+                spawnDisplay.run();
+            }
         }
     }
 
@@ -331,29 +362,44 @@ public class GhostPreviewManager {
             UUID uuid = entry.getKey();
             PreviewSession session = entry.getValue();
             Player player = Bukkit.getPlayer(uuid);
-            if (player == null || !player.isOnline()) {
+            if (player == null) {
                 clearPreview(uuid);
                 continue;
             }
-            if (!player.getWorld().getUID().equals(session.worldId)) {
-                clearPreview(uuid);
-                continue;
-            }
-
-            if (!session.locked) {
-                Location target = computeFollowAnchor(player, session);
-                if (target.getBlockX() != session.anchorX
-                        || target.getBlockY() != session.anchorY
-                        || target.getBlockZ() != session.anchorZ) {
-                    moveAnchor(player, session, target.getBlockX(), target.getBlockY(), target.getBlockZ());
+            SchedulerUtil.runEntity(plugin, player, () -> {
+                if (!player.isOnline()) {
+                    clearPreview(uuid);
+                    return;
                 }
-            }
-
-            if (session.fallbackBoxMode) {
-                drawFallbackBox(player, session);
-            }
-            sendHud(player, session);
+                if (activePreviews.get(uuid) == session) {
+                    tickPlayer(player, session);
+                }
+            });
         }
+    }
+
+    private void tickPlayer(Player player, PreviewSession session) {
+        if (!player.isOnline() || !activePreviews.containsKey(player.getUniqueId())) {
+            return;
+        }
+        if (!player.getWorld().getUID().equals(session.worldId)) {
+            clearPreview(player.getUniqueId());
+            return;
+        }
+
+        if (!session.locked) {
+            Location target = computeFollowAnchor(player, session);
+            if (target.getBlockX() != session.anchorX
+                    || target.getBlockY() != session.anchorY
+                    || target.getBlockZ() != session.anchorZ) {
+                moveAnchor(player, session, target.getBlockX(), target.getBlockY(), target.getBlockZ());
+            }
+        }
+
+        if (session.fallbackBoxMode) {
+            drawFallbackBox(player, session);
+        }
+        sendHud(player, session);
     }
 
     private void moveAnchor(Player player, PreviewSession session, int newX, int newY, int newZ) {
@@ -361,12 +407,19 @@ public class GhostPreviewManager {
         session.anchorY = newY;
         session.anchorZ = newZ;
         World world = player.getWorld();
-        for (int i = 0; i < session.displays.size(); i++) {
-            BlockDisplay display = session.displays.get(i);
-            BlockVector3 rel = session.localOffsets.get(i);
-            if (display.isValid()) {
-                display.teleport(new Location(world, newX + rel.x(), newY + rel.y(), newZ + rel.z()));
-            }
+        for (Map.Entry<BlockDisplay, BlockVector3> entry : session.displays.entrySet()) {
+            BlockDisplay display = entry.getKey();
+            BlockVector3 rel = entry.getValue();
+            Location target = new Location(world, newX + rel.x(), newY + rel.y(), newZ + rel.z());
+            SchedulerUtil.runEntity(plugin, display, () -> {
+                if (display.isValid()) {
+                    if (SchedulerUtil.isFolia()) {
+                        display.teleportAsync(target);
+                    } else {
+                        display.teleport(target);
+                    }
+                }
+            });
         }
     }
 
@@ -417,7 +470,7 @@ public class GhostPreviewManager {
     private void sendHud(Player player, PreviewSession session) {
         String countText = session.fallbackBoxMode
                 ? "&eBOX FALLBACK (" + String.format("%,d", session.culledCount) + ")"
-                : "&b" + String.format("%,d", session.displays.size()) + " blk";
+                : "&b" + String.format("%,d", session.displayCount) + " blk";
         String mode = session.locked ? "&6LOCKED" : "&aFOLLOW";
         Component bar = MessageUtil.color(
                 "&3&lGhost &7» &f" + session.name
@@ -539,14 +592,34 @@ public class GhostPreviewManager {
     public void clearPreview(UUID playerId) {
         PreviewSession removed = activePreviews.remove(playerId);
         if (removed == null) return;
-        for (BlockDisplay d : removed.displays) {
-            try {
-                d.remove();
-            } catch (Exception ignored) {
-            }
+        removed.displayGeneration.incrementAndGet();
+        removeDisplays(removed);
+    }
+
+    private boolean isCurrentDisplayGeneration(PreviewSession session, long generation) {
+        return activePreviews.get(session.playerId) == session
+                && session.displayGeneration.get() == generation;
+    }
+
+    private void removeDisplays(PreviewSession session) {
+        for (BlockDisplay display : session.displays.keySet()) {
+            session.displays.remove(display);
+            removeDisplay(display);
         }
-        removed.displays.clear();
-        removed.localOffsets.clear();
+    }
+
+    private void removeDisplay(BlockDisplay display) {
+        if (!SchedulerUtil.isFolia()) {
+            if (display.isValid()) {
+                display.remove();
+            }
+            return;
+        }
+        SchedulerUtil.runEntity(plugin, display, () -> {
+            if (display.isValid()) {
+                display.remove();
+            }
+        });
     }
 
     public void clearAll() {
@@ -561,20 +634,21 @@ public class GhostPreviewManager {
         public final String name;
         final Clipboard clipboard;
         final ClipboardHolder holder;
-        public int anchorX;
-        public int anchorY;
-        public int anchorZ;
+        public volatile int anchorX;
+        public volatile int anchorY;
+        public volatile int anchorZ;
         public boolean locked = false;
         public int rotationDegrees = 0;
         public boolean flipX = false;
         public boolean flipZ = false;
         public boolean fallbackBoxMode = false;
         public int culledCount = 0;
+        public volatile int displayCount = 0;
         BlockVector3 minRel = BlockVector3.ZERO;
         BlockVector3 maxRel = BlockVector3.ZERO;
         BlockVector3 shift = BlockVector3.ZERO;
-        final List<BlockDisplay> displays = new ArrayList<>();
-        final List<BlockVector3> localOffsets = new ArrayList<>();
+        final Map<BlockDisplay, BlockVector3> displays = new ConcurrentHashMap<>();
+        final AtomicLong displayGeneration = new AtomicLong();
 
         PreviewSession(UUID playerId, UUID worldId, String name, Clipboard clipboard,
                        ClipboardHolder holder, int x, int y, int z) {
